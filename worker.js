@@ -128,7 +128,8 @@ export default{async fetch(req,env){
  const u=new URL(req.url),p=u.pathname;
  try{
   await init(env);
-  if(p==='/health')return json(req,{ok:true,service:'jaika-api',email:env.RESEND_API_KEY?'configured':'no-key',version:8,admin:true,auth:true,google:!!env.GOOGLE_CLIENT_ID,x:true,xPublic:!env.X_CLIENT_SECRET,facebook:!!(env.FB_APP_ID&&env.FB_APP_SECRET),riders:RIDERS.length});
+  if(p==='/health'){let xType='unknown';try{xType=atob((env.X_CLIENT_ID||X_CLIENT_ID_DEFAULT).replace(/-/g,'+').replace(/_/g,'/')).split(':').pop()}catch(e){}
+   return json(req,{ok:true,service:'jaika-api',email:env.RESEND_API_KEY?'configured':'no-key',version:9,admin:true,auth:true,google:!!env.GOOGLE_CLIENT_ID,x:true,xPublic:!env.X_CLIENT_SECRET,xClientType:xType,facebook:!!(env.FB_APP_ID&&env.FB_APP_SECRET),riders:RIDERS.length})}
   if(p==='/offers')return json(req,{offers:OFFERS});
   if(p==='/restaurants'&&req.method==='GET'){
    const q=(u.searchParams.get('q')||'').toLowerCase(),veg=u.searchParams.get('veg')==='1',
@@ -271,7 +272,8 @@ export default{async fetch(req,env){
     if(!r.ok||!tok||!tok.access_token)tokErr=(tok&&(tok.error_description||tok.error))||('X token error '+r.status);
    }catch(e){tokErr='Could not reach X. Try again.'}
    if(tokErr){
-    return xRedirect(ret,{xerror:'X sign-in could not finish. Please try again.'});
+    console.log('X token exchange failed:',tokErr);
+    return xRedirect(ret,{xerror:'X sign-in could not finish ('+String(tokErr).slice(0,80)+'). Please try again.'});
    }
    let me=null;
    try{const r=await fetch('https://api.x.com/2/users/me?user.fields=username,name,profile_image_url',
