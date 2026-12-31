@@ -87,8 +87,8 @@ footer{border-top:1px solid var(--line);margin-top:44px;padding:34px 0;color:var
 section{margin:34px 0;padding-bottom:6px;border-bottom:1px solid #eef0ee}.panel{margin:34px 0}
 </style></head><body>
 <header><div class="wrap hin">
-<a class="brand" href="#" id="brandHome"><span class="tile">J</span>jaika</a>
-<button class="loc" id="locBtn" type="button" aria-haspopup="dialog" aria-label="Select delivery location"><b>Deliver to</b><span id="locName">Assam, India ▾</span></button>
+<div class="brandCol"><a class="brand" href="#" id="brandHome"><span class="tile">J</span>jaika</a>
+<button class="loc" id="locBtn" type="button" aria-haspopup="dialog" aria-label="Select delivery location"><b>Deliver to</b><span id="locName">Assam, India ▾</span></button></div>
 <nav class="hnav"><a href="#offers">Offers</a><a href="#track">Track</a><a href="#partner">Partner</a></nav>
 </div></header>
 <div class="hero"><div class="wrap">
@@ -381,6 +381,53 @@ body[data-view=cart] .cartbar,body[data-view=orders] .cartbar{display:none}
 .tabbar button.on{color:var(--red)}
 .tabbar svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 @media(min-width:820px){.tabbar{display:none}body{padding-bottom:0}.cartbar{bottom:24px}}
+
+/* Cart */
+body[data-view=cart]{background:var(--soft)}
+body[data-view=cart] .panel{background:#fff;border:0;margin:14px auto;padding:18px}
+#cartRest{display:block;font-weight:500}
+#freeBar{background:#f0f9f3;border-radius:12px;padding:12px;font-weight:600;font-size:.9rem}
+#freeBar div{height:6px;background:#d7ebde;border-radius:9px;margin-top:8px;overflow:hidden}
+#freeBar i{display:block;height:100%;background:var(--ok);transition:width .4s}
+.citem{display:grid;grid-template-columns:1fr auto 62px;gap:12px;align-items:center;padding:14px 0;border-bottom:1px solid var(--line)}
+.citem small{display:block;color:var(--mut)}.citem>b{text-align:right}
+.citem .qty{margin:0;background:#fff5f6;border:1px solid var(--red);color:var(--red);padding:4px 8px}.citem .qty button{color:var(--red)}
+.more{background:none;border:0;color:var(--red);font-weight:700;padding:12px 0}
+#coupons{display:grid;gap:10px;margin:8px 0 14px}
+.coupon{display:flex;justify-content:space-between;align-items:center;gap:10px;border:1px dashed #cfd2da;border-radius:12px;padding:11px 14px}
+.coupon.on{border-color:var(--ok);background:#f0f9f3}
+.coupon code{font-weight:800;margin-right:8px}.coupon small{display:block;color:var(--mut)}
+.coupon button{background:none;border:0;color:var(--red);font-weight:800}.coupon button:disabled{color:#b4b7bf;cursor:default}
+#cartTotals h4{margin:18px 0 4px}#cartTotals .cline{border:0;padding:5px 0}#cartTotals s{color:var(--mut)}
+#cartTotals .total{border-top:1px solid var(--line);margin-top:8px;padding-top:12px;font-size:1.1rem}
+.saved{background:#f0f9f3;color:var(--ok);font-weight:700;text-align:center;border-radius:10px;padding:9px;margin-top:10px}
+.cempty{text-align:center;padding:28px 0}.cempty b{font-size:3.5rem}.cempty p{color:var(--mut);margin-bottom:22px}
+#cartPanel.blank :is(#freeBar,#coupons,.promorow,#promoMsg,#cartTotals){display:none!important}
+body:has(#orderOk[style*="block"]) #cartPanel.blank,.idle:not(:has(.okbox[style*="block"])){display:none!important}
+.idle h3,.idle form>:not(.okbox,.trackbtn){display:none}
+.trackbtn{display:none}.idle .okbox[style*="block"]~.trackbtn{display:block}
+#placeBtn{position:sticky;bottom:76px}#placeBtn::after{content:attr(data-total)}
+.tabbar button{position:relative}
+.tabbar [data-n]:not([data-n=""])::after{content:attr(data-n);position:absolute;top:3px;left:calc(50% + 6px);min-width:17px;border-radius:9px;background:var(--red);color:#fff;font-size:.68rem}
+@media(min-width:820px){#placeBtn{bottom:16px}}
+
+/* Motion */
+@keyframes rise{from{opacity:0;transform:translateY(14px)}}
+@keyframes up{from{opacity:0;transform:translateY(120%)}}
+@keyframes pop{50%{transform:scale(1.14)}}
+@keyframes ping{from{box-shadow:0 0 0 0 rgba(31,122,63,.5)}to{box-shadow:0 0 0 12px rgba(31,122,63,0)}}
+#homeView,#restView,#cartPanel,#track,#cartPanel+.panel,.hero{animation:rise .35s ease-out}
+.cartbar.show{animation:up .35s cubic-bezier(.2,.9,.3,1.2)}
+.cat.on i{animation:pop .3s ease-out}
+.rimg,.cat i,.add,.chip,.btn{transition:transform .18s ease,background-color .18s}
+.rimg{background-size:120%!important}
+.rcard:hover .rimg{transform:scale(1.02)}
+.cat:hover i{transform:translateY(-4px)}
+.add:active,.chip:active,.btn:active,.qty button:active,.tabbar button:active svg{transform:scale(.9)}
+.tabbar svg{transition:transform .2s}.tabbar .on svg{transform:translateY(-2px)}
+.okbox{animation:rise .4s ease-out}
+.step.done:not(:has(~.step.done)) .dot{animation:ping 1.2s ease-out infinite}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 .rimg img.foodimg,.addwrap .emo img.foodimg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.addwrap .emo{position:relative;overflow:hidden}.roffer,.rtime{z-index:2}.rheadimg{width:100%;height:190px;object-fit:cover;border-radius:12px;margin-bottom:14px}.cat i{overflow:hidden}.cat i img{width:100%;height:100%;object-fit:cover;border-radius:50%}
 form,.field{grid-template-columns:minmax(0,1fr)}
 .field input,.field textarea,.field select{width:100%;min-width:0;box-sizing:border-box}
@@ -400,6 +447,7 @@ const tabs=document.querySelectorAll('.tabbar button');
 
 function go(view){
   const home=view==='home';
+  if(view!=='cart')el('orderOk').style.display='none';
   document.body.dataset.view=view;
   if(view!=='rest'){curRest=null;show(el('restView'),false)}
   show(el('homeView'),home);
@@ -410,14 +458,28 @@ function go(view){
   show(el('track'),view==='orders');
   const active=view==='rest'?'home':view;
   tabs.forEach(b=>b.classList.toggle('on',b.dataset.tab===active));
-  if(view!=='rest'){window.scrollTo(0,0);if(home)renderRests()}
+  if(view!=='rest'){window.scrollTo(0,0);if(home){renderRests();stagger()}}
 }
+
+
+// Cards arrive one after another; the cart bar bumps when it changes
+const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+function stagger(){
+  if(calm)return;
+  el('rgrid').querySelectorAll('.rcard').forEach((c,i)=>c.animate(
+    [{opacity:0,transform:'translateY(18px)'},{opacity:1,transform:'none'}],
+    {duration:350,delay:i*60,easing:'ease-out',fill:'backwards'}));
+}
+document.querySelectorAll('[data-f]').forEach(b=>b.addEventListener('click',stagger));
+el('sortSel').addEventListener('change',stagger);
+new MutationObserver(()=>{if(!calm)el('cartbar').animate({scale:['1','1.04','1']},250)})
+  .observe(el('cartbarText'),{childList:true});
 
 const CATS={"All": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b9/Assamese_Veg_Thali.jpg/960px-Assamese_Veg_Thali.jpg", "Thali": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b9/Assamese_Veg_Thali.jpg/960px-Assamese_Veg_Thali.jpg", "Biryani": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/5b/Chicken_biriyani-_My_cafe_restaurant_-_Meghalaya_DSC_009.jpg/960px-Chicken_biriyani-_My_cafe_restaurant_-_Meghalaya_DSC_009.jpg", "Momos": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/95/Chicken_Momo-MB46.jpg/960px-Chicken_Momo-MB46.jpg", "Chinese": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8a/Indian_Veg_Chowmein.jpg/960px-Indian_Veg_Chowmein.jpg", "Rolls": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a8/Chicken-kathi-roll-recipe.jpg/960px-Chicken-kathi-roll-recipe.jpg", "Sweets": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/53/Bengali_Sponge_Roshogolla_in_date_palm_jaggery_syrup.jpg/960px-Bengali_Sponge_Roshogolla_in_date_palm_jaggery_syrup.jpg", "Snacks": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c4/Samosas%2C_snack_food_at_Wikipedia%27s_16th_Birthday_celebration_in_Chittagong_%2801%29.jpg/960px-Samosas%2C_snack_food_at_Wikipedia%27s_16th_Birthday_celebration_in_Chittagong_%2801%29.jpg"};
 renderCats=function(){
   el('catChips').innerHTML=Object.entries(CATS).map(([c,icon])=>
     `<button class="cat${c===catFilter?' on':''}" data-cat="${c}" aria-pressed="${c===catFilter}"><i aria-hidden="true"><img src="${icon}" alt="" loading="lazy" onerror="this.remove()"></i>${c}</button>`).join('');
-  el('catChips').querySelectorAll('[data-cat]').forEach(b=>b.onclick=()=>{catFilter=b.dataset.cat;renderCats();renderRests()});
+  el('catChips').querySelectorAll('[data-cat]').forEach(b=>b.onclick=()=>{catFilter=b.dataset.cat;renderCats();renderRests();stagger()});
 };
 
 const open=openRest;
@@ -456,7 +518,64 @@ window.fetch=(url,opts)=>{
   return req.catch(()=>new Response(JSON.stringify({error:'Could not place your order. Check your connection and try again.'}),{status:503}));
 };
 
+// Cart
+const panel=el('cartPanel'),lines=el('cartLines'),cartTab=document.querySelector('[data-tab=cart]');
+lines.insertAdjacentHTML('beforebegin','<div id="freeBar"><span></span><div><i></i></div></div>');
+panel.querySelector('.promorow').insertAdjacentHTML('beforebegin','<div id="coupons"></div>');
+panel.appendChild(el('cartTotals'));
+el('promo').placeholder='Have another code?';
+el('orderOk').insertAdjacentHTML('afterend','<button type="button" class="btn trackbtn">Track order</button>');
+checkout.querySelector('.trackbtn').onclick=()=>go('orders');
+
+renderCart=function(){
+  const items=Object.entries(cart.items).map(([id,q])=>({d:dishById(id),q})).filter(x=>x.d);
+  const rest=RESTS.find(x=>x.id===cart.rest),t=totals(),n=cartCount(),empty=!items.length;
+  panel.classList.toggle('blank',empty);
+  checkout.classList.toggle('idle',empty);
+  if(!empty)el('orderOk').style.display='none';
+  el('cartRest').textContent=rest?'from '+rest.name:'';
+
+  lines.innerHTML=empty
+    ?'<div class="cempty"><b>🛒</b><h4>Your cart is empty</h4><p>Add a dish to get started.</p><button class="add" id="browseBtn">Browse restaurants</button></div>'
+    :items.map(({d,q})=>`<div class="citem"><div><span class="vegdot${d.veg?'':' nv'}"><i></i></span>${esc(d.name)}<small>${inr(d.price)} each</small></div>
+      <span class="qty"><button data-dec="${d.id}" aria-label="Remove one">−</button>${q}<button data-inc="${d.id}" data-r="${cart.rest}" aria-label="Add one">+</button></span><b>${inr(d.price*q)}</b></div>`).join('')
+      +'<button class="more" id="moreBtn">+ Add more items</button>';
+  bindDishBtns(lines);
+  if(empty)el('browseBtn').onclick=()=>go('home');
+  else el('moreBtn').onclick=()=>openRest(cart.rest);
+
+  el('freeBar').firstChild.textContent=t.del?`Add ${inr(299-t.sub)} more for free delivery`:'🎉 You’ve got free delivery';
+  el('freeBar').querySelector('i').style.width=(t.del?t.sub/299*100:100)+'%';
+
+  el('coupons').innerHTML=OFFERS.map(o=>{
+    const on=promo&&promo.code===o.code,short=o.min-t.sub;
+    return `<div class="coupon${on&&short<=0?' on':''}"><div><code>${o.code}</code>${o.title}<small>${short>0?'Add '+inr(short)+' more to unlock':o.desc}</small></div>
+      <button type="button" data-code="${o.code}"${!on&&short>0?' disabled':''}>${on?'Remove':'Apply'}</button></div>`;
+  }).join('');
+  el('coupons').querySelectorAll('button').forEach(b=>b.onclick=()=>{
+    const remove=promo&&promo.code===b.dataset.code;
+    el('promo').value=remove?'':b.dataset.code;
+    if(!remove)return el('promoBtn').onclick();
+    promo=null;el('promoMsg').textContent='';renderCart();
+  });
+  if(promo)el('promoMsg').textContent=t.sub>=promo.min?`✓ ${promo.code} applied`:`Add ${inr(promo.min-t.sub)} more to use ${promo.code}`;
+
+  const saved=t.disc+(t.del?0:30);
+  el('cartTotals').innerHTML=empty?'':`<h4>Bill details</h4>
+    <div class="cline"><span>Item total</span><span>${inr(t.sub)}</span></div>
+    <div class="cline"><span>Delivery fee</span><span>${t.del?inr(t.del):'<s>₹30</s> <b class="green">FREE</b>'}</span></div>
+    ${t.disc?`<div class="cline green"><span>Coupon discount</span><span>−${inr(t.disc)}</span></div>`:''}
+    <div class="cline total"><span>To pay</span><span>${inr(t.total)}</span></div>
+    ${saved?`<p class="saved">You save ${inr(saved)} on this order</p>`:''}`;
+
+  el('cartbar').classList.toggle('show',n>0);
+  el('cartbarText').textContent=n+' item'+(n>1?'s':'')+' · '+inr(t.total);
+  cartTab.dataset.n=n||'';
+  el('placeBtn').dataset.total=empty?'':' · '+inr(t.total);
+};
+
 renderCats();
+renderCart();
 go('home');
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
@@ -466,6 +585,12 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 button.loc{background:none;border:0;text-align:left;font:inherit;cursor:pointer;color:inherit}
 #locName{display:block;max-width:150px;overflow:hidden;text-overflow:ellipsis}
 @media(max-width:560px){#locName{max-width:92px}}
+.brandCol{display:flex;flex-direction:column;align-items:flex-start;gap:3px;min-width:0}
+.hin{align-items:flex-start}
+button.loc{display:flex;align-items:baseline;gap:6px;border-left:0;padding:2px 0 0 2px;white-space:nowrap}
+.loc b{display:inline;font-size:.82rem}
+#locName{display:inline;max-width:180px}
+@media(max-width:560px){.hin{gap:8px}.hnav{padding-top:6px}button.loc{padding-left:2px;font-size:.78rem}.loc b{font-size:.8rem}#locName{max-width:150px}}
 .locOverlay{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:200;display:none;align-items:flex-end;justify-content:center}
 .locOverlay.open{display:flex}
 .locSheet{background:#fff;width:min(480px,100%);max-height:86vh;overflow:auto;border-radius:22px 22px 0 0;padding:20px 20px 28px}
