@@ -1,0 +1,221 @@
+// Jaika API — Cloudflare Worker + D1 (binding DB). Restaurants, menu, orders, status, ratings, offers.
+// Email via Resend if RESEND_API_KEY secret set. Status update: POST /orders/:id/status {status:0-3}
+// (if ADMIN_KEY secret set, requires header x-admin-key).
+const SEED={"restaurants": [{"id": "pakghar", "name": "Pakghar Assamese Kitchen", "cuisine": "Assamese, Thali", "area": "Christian Basti", "rating": 4.6, "ratings": 1240, "time": 28, "dist": 1.2, "cost": 350, "offer": "50% OFF up to \u20b9100", "emo": "\ud83c\udf5b", "color": "#0a7a45", "veg": 0}, {"id": "juti", "name": "Juti Home Kitchen", "cuisine": "Home Food, Assamese", "area": "Ganeshguri", "rating": 4.8, "ratings": 860, "time": 22, "dist": 0.8, "cost": 300, "offer": "Free delivery", "emo": "\ud83c\udfe0", "color": "#f2762e", "veg": 0}, {"id": "momoadda", "name": "Momo Adda", "cuisine": "Momos, Fast Food, Chinese", "area": "Zoo Road", "rating": 4.4, "ratings": 2100, "time": 18, "dist": 1.5, "cost": 250, "offer": "Buy 1 Get 1 Free", "emo": "\ud83e\udd5f", "color": "#d63a2f", "veg": 0}, {"id": "sattvik", "name": "Sattvik Pure Veg", "cuisine": "North Indian, Pure Veg", "area": "Paltan Bazaar", "rating": 4.5, "ratings": 1530, "time": 25, "dist": 2.1, "cost": 400, "offer": "30% OFF up to \u20b975", "emo": "\ud83e\udd57", "color": "#2e9e4f", "veg": 1}, {"id": "biryanihut", "name": "Biryani Hut", "cuisine": "Biryani, Mughlai, Rolls", "area": "Fancy Bazaar", "rating": 4.3, "ratings": 3200, "time": 32, "dist": 2.8, "cost": 450, "offer": "\u20b9100 OFF above \u20b9399", "emo": "\ud83c\udf57", "color": "#8a4b12", "veg": 0}, {"id": "mitha", "name": "Mitha Mukh Sweets & Chai", "cuisine": "Sweets, Snacks, Tea", "area": "Ulubari", "rating": 4.7, "ratings": 640, "time": 15, "dist": 0.6, "cost": 200, "offer": "Free delivery", "emo": "\ud83c\udf6e", "color": "#c2185b", "veg": 1}], "menu": [{"id": "thali", "restaurant_id": "pakghar", "name": "Assamese Veg Thali", "cat": "Thali", "price": 149, "desc": "Rice, dal, sabzi, pitika, pickle and papad.", "emo": "\ud83c\udf5b", "veg": 1, "bestseller": 1, "rating": 4.7}, {"id": "chicken", "restaurant_id": "pakghar", "name": "Chicken Curry Meal", "cat": "Thali", "price": 219, "desc": "Home-style chicken curry with steamed rice.", "emo": "\ud83c\udf57", "veg": 0, "bestseller": 1, "rating": 4.6}, {"id": "fish", "restaurant_id": "pakghar", "name": "Masor Tenga Meal", "cat": "Thali", "price": 249, "desc": "Tangy Assamese fish curry with rice.", "emo": "\ud83d\udc1f", "veg": 0, "bestseller": 0, "rating": 4.5}, {"id": "duck", "restaurant_id": "pakghar", "name": "Duck Curry with Rice", "cat": "Special", "price": 349, "desc": "Slow-cooked duck, Assamese spices.", "emo": "\ud83e\udd86", "veg": 0, "bestseller": 0, "rating": 4.8}, {"id": "khar", "restaurant_id": "juti", "name": "Khar Thali", "cat": "Thali", "price": 129, "desc": "Traditional khar, dal, sabzi and rice.", "emo": "\ud83c\udf5a", "veg": 1, "bestseller": 1, "rating": 4.8}, {"id": "pork", "restaurant_id": "juti", "name": "Pork with Lai Xaak", "cat": "Special", "price": 279, "desc": "Smoked pork with mustard greens.", "emo": "\ud83c\udf56", "veg": 0, "bestseller": 1, "rating": 4.7}, {"id": "aloopitika", "restaurant_id": "juti", "name": "Aloo Pitika Meal", "cat": "Thali", "price": 119, "desc": "Mashed potato pitika, dal and rice.", "emo": "\ud83e\udd54", "veg": 1, "bestseller": 0, "rating": 4.6}, {"id": "pitha", "restaurant_id": "juti", "name": "Pitha Platter", "cat": "Snacks & Sweets", "price": 89, "desc": "Traditional Assamese pitha, fresh made.", "emo": "\ud83c\udf58", "veg": 1, "bestseller": 0, "rating": 4.5}, {"id": "momo", "restaurant_id": "momoadda", "name": "Chicken Momos (8 pc)", "cat": "Momos", "price": 129, "desc": "Steamed momos with spicy chutney.", "emo": "\ud83e\udd5f", "veg": 0, "bestseller": 1, "rating": 4.6}, {"id": "vegmomo", "restaurant_id": "momoadda", "name": "Veg Momos (8 pc)", "cat": "Momos", "price": 99, "desc": "Cabbage-carrot momos, spicy chutney.", "emo": "\ud83e\udd5f", "veg": 1, "bestseller": 0, "rating": 4.3}, {"id": "chow", "restaurant_id": "momoadda", "name": "Veg Chowmein", "cat": "Chinese", "price": 99, "desc": "Wok-tossed noodles with fresh vegetables.", "emo": "\ud83c\udf5c", "veg": 1, "bestseller": 1, "rating": 4.4}, {"id": "hakka", "restaurant_id": "momoadda", "name": "Chicken Hakka Noodles", "cat": "Chinese", "price": 149, "desc": "Smoky wok noodles, chicken strips.", "emo": "\ud83c\udf5d", "veg": 0, "bestseller": 0, "rating": 4.5}, {"id": "paneer", "restaurant_id": "sattvik", "name": "Paneer Butter Masala", "cat": "Main Course", "price": 199, "desc": "Creamy tomato gravy, soft paneer.", "emo": "\ud83e\uddc0", "veg": 1, "bestseller": 1, "rating": 4.6}, {"id": "dalmakhani", "restaurant_id": "sattvik", "name": "Dal Makhani + Naan", "cat": "Main Course", "price": 179, "desc": "Black dal simmered overnight, butter naan.", "emo": "\ud83e\uded3", "veg": 1, "bestseller": 0, "rating": 4.5}, {"id": "vegbiryani", "restaurant_id": "sattvik", "name": "Veg Dum Biryani", "cat": "Biryani", "price": 169, "desc": "Layered basmati, raita and mirchi salan.", "emo": "\ud83c\udf5a", "veg": 1, "bestseller": 1, "rating": 4.4}, {"id": "chole", "restaurant_id": "sattvik", "name": "Chole Bhature", "cat": "Snacks", "price": 129, "desc": "Amritsari chole, fluffy bhature.", "emo": "\ud83c\udf5b", "veg": 1, "bestseller": 0, "rating": 4.5}, {"id": "chbiryani", "restaurant_id": "biryanihut", "name": "Chicken Dum Biryani", "cat": "Biryani", "price": 229, "desc": "Seeraga samba rice, mirchi salan, raita.", "emo": "\ud83c\udf57", "veg": 0, "bestseller": 1, "rating": 4.6}, {"id": "mutbiryani", "restaurant_id": "biryanihut", "name": "Mutton Biryani", "cat": "Biryani", "price": 329, "desc": "Tender mutton layered with basmati.", "emo": "\ud83c\udf56", "veg": 0, "bestseller": 1, "rating": 4.7}, {"id": "roll", "restaurant_id": "biryanihut", "name": "Egg Roll", "cat": "Rolls", "price": 79, "desc": "Flaky paratha, egg, onion and sauce.", "emo": "\ud83c\udf2f", "veg": 0, "bestseller": 0, "rating": 4.3}, {"id": "chroll", "restaurant_id": "biryanihut", "name": "Chicken Kathi Roll", "cat": "Rolls", "price": 139, "desc": "Charred chicken, mint mayo, paratha.", "emo": "\ud83c\udf2f", "veg": 0, "bestseller": 0, "rating": 4.5}, {"id": "doi", "restaurant_id": "mitha", "name": "Mishti Doi", "cat": "Sweets", "price": 69, "desc": "Sweet curd cup, chilled.", "emo": "\ud83c\udf6e", "veg": 1, "bestseller": 1, "rating": 4.7}, {"id": "chai", "restaurant_id": "mitha", "name": "Masala Chai", "cat": "Tea", "price": 39, "desc": "Strong spiced tea, 200 ml.", "emo": "\u2615", "veg": 1, "bestseller": 1, "rating": 4.6}, {"id": "rosogolla", "restaurant_id": "mitha", "name": "Rosogolla (4 pc)", "cat": "Sweets", "price": 89, "desc": "Soft spongy rosogolla.", "emo": "\ud83c\udf61", "veg": 1, "bestseller": 0, "rating": 4.5}, {"id": "singara", "restaurant_id": "mitha", "name": "Singara (2 pc)", "cat": "Snacks", "price": 49, "desc": "Crisp potato singara with chutney.", "emo": "\ud83e\udd5f", "veg": 1, "bestseller": 0, "rating": 4.4}]};
+const OFFERS=[
+ {code:'JAIKA50',title:'50% OFF up to ₹100',desc:'On orders above ₹199',type:'percent',value:50,cap:100,min:199},
+ {code:'FREEDEL',title:'Free delivery',desc:'On orders above ₹149',type:'freedel',value:0,cap:30,min:149},
+ {code:'FIRST100',title:'₹100 OFF',desc:'On orders above ₹399',type:'flat',value:100,cap:100,min:399}];
+function cors(req){const o=req.headers.get('Origin')||'';const ok=o==='https://sauravhhh.com'||o.startsWith('http://localhost')||o.startsWith('http://127.0.0.1');
+ return {'Access-Control-Allow-Origin':ok?o:'https://sauravhhh.com','Access-Control-Allow-Methods':'GET,POST,PATCH,DELETE,OPTIONS','Access-Control-Allow-Headers':'Content-Type,x-admin-key','Vary':'Origin'}}
+const json=(req,o,s=200)=>new Response(JSON.stringify(o),{status:s,headers:{'Content-Type':'application/json',...cors(req)}});
+function statusOf(t){const m=(Date.now()-t)/60000;return m<1?0:m<3?1:m<6?2:3}
+async function init(env){
+ await env.DB.batch([
+  env.DB.prepare(`CREATE TABLE IF NOT EXISTS restaurants(id TEXT PRIMARY KEY,name TEXT,cuisine TEXT,area TEXT,rating REAL,ratings INTEGER,time INTEGER,dist REAL,cost INTEGER,offer TEXT,emo TEXT,color TEXT,veg INTEGER)`),
+  env.DB.prepare(`CREATE TABLE IF NOT EXISTS menu_items(id TEXT PRIMARY KEY,restaurant_id TEXT,name TEXT,cat TEXT,price INTEGER,desc TEXT,emo TEXT,veg INTEGER,bestseller INTEGER,rating REAL)`),
+  env.DB.prepare(`CREATE TABLE IF NOT EXISTS orders(id TEXT PRIMARY KEY,items TEXT,name TEXT,phone TEXT,addr TEXT,pay TEXT,total INTEGER,placed_at INTEGER)`)]);
+ for(const c of ['restaurant_id TEXT','status INTEGER','promo TEXT','discount INTEGER DEFAULT 0','delivery INTEGER DEFAULT 0','subtotal INTEGER DEFAULT 0','stars INTEGER','review TEXT'])
+  try{await env.DB.prepare(`ALTER TABLE orders ADD COLUMN ${c}`).run()}catch(e){}
+ for(const [t,c] of [['restaurants','open INTEGER DEFAULT 1'],['menu_items','available INTEGER DEFAULT 1']])
+  try{await env.DB.prepare(`ALTER TABLE ${t} ADD COLUMN ${c}`).run()}catch(e){}
+ const n=await env.DB.prepare('SELECT COUNT(*) c FROM restaurants').first();
+ if(!n.c){
+  const stmts=[];
+  for(const r of SEED.restaurants)stmts.push(env.DB.prepare('INSERT OR IGNORE INTO restaurants(id,name,cuisine,area,rating,ratings,time,dist,cost,offer,emo,color,veg) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)')
+   .bind(r.id,r.name,r.cuisine,r.area,r.rating,r.ratings,r.time,r.dist,r.cost,r.offer,r.emo,r.color,r.veg));
+  for(const m of SEED.menu)stmts.push(env.DB.prepare('INSERT OR IGNORE INTO menu_items(id,restaurant_id,name,cat,price,desc,emo,veg,bestseller,rating) VALUES(?,?,?,?,?,?,?,?,?,?)')
+   .bind(m.id,m.restaurant_id,m.name,m.cat,m.price,m.desc,m.emo,m.veg,m.bestseller,m.rating));
+  await env.DB.batch(stmts);
+ }
+}
+async function notifyEmail(env,o,rest,lines){
+ if(!env.RESEND_API_KEY)return 'skipped-no-key';
+ const text=`New Jaika order ${o.id} from ${rest?rest.name:''}\n\n${lines}\n\nSubtotal: Rs.${o.subtotal}\nDiscount: -Rs.${o.discount}${o.promo?' ('+o.promo+')':''}\nDelivery: Rs.${o.delivery}\nTotal: Rs.${o.total}\nPayment: ${o.pay}\n\nName: ${o.name}\nMobile: ${o.phone}\nAddress: ${o.addr}\nTime: ${new Date(o.placedAt).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'})} IST`;
+ try{const r=await fetch('https://api.resend.com/emails',{method:'POST',
+  headers:{'Authorization':'Bearer '+env.RESEND_API_KEY,'Content-Type':'application/json'},
+  body:JSON.stringify({from:env.EMAIL_FROM||'Jaika <orders@sauravhhh.com>',to:[env.EMAIL_TO||'mail@sauravhhh.com'],
+   subject:`New Jaika order ${o.id} - Rs.${o.total}`,text})});
+  return r.ok?'sent':'failed-'+r.status}catch(e){return 'failed'}
+}
+const pubOrder=r=>({id:r.id,restaurant_id:r.restaurant_id,items:JSON.parse(r.items),name:r.name,pay:r.pay,
+ subtotal:r.subtotal,discount:r.discount,delivery:r.delivery,promo:r.promo,total:r.total,placedAt:r.placed_at,
+ status:(r.status===null||r.status===undefined)?statusOf(r.placed_at):r.status,stars:r.stars,review:r.review});
+
+const isAdmin=(req,env)=>!env.ADMIN_KEY||req.headers.get('x-admin-key')===env.ADMIN_KEY;
+const slug=v=>String(v||'').toLowerCase().replace(/[^a-z0-9]+/g,'').slice(0,40)||('id'+Date.now().toString(36));
+const num=(v,d=0)=>{const n=parseFloat(v);return isNaN(n)?d:n};
+const adminOrder=r=>({...pubOrder(r),phone:r.phone,addr:r.addr,restaurant_name:r.restaurant_name});
+export default{async fetch(req,env){
+ if(req.method==='OPTIONS')return new Response(null,{headers:cors(req)});
+ const u=new URL(req.url),p=u.pathname;
+ try{
+  await init(env);
+  if(p==='/health')return json(req,{ok:true,service:'khaam-api',email:env.RESEND_API_KEY?'configured':'no-key',version:3,admin:true});
+  if(p==='/offers')return json(req,{offers:OFFERS});
+  if(p==='/restaurants'&&req.method==='GET'){
+   const q=(u.searchParams.get('q')||'').toLowerCase(),veg=u.searchParams.get('veg')==='1',
+    minR=parseFloat(u.searchParams.get('minRating')||0),sort=u.searchParams.get('sort')||'rating';
+   let rows=(await env.DB.prepare('SELECT * FROM restaurants WHERE COALESCE(open,1)=1').all()).results;
+   if(q){const dishRest=new Set((await env.DB.prepare('SELECT restaurant_id FROM menu_items WHERE lower(name) LIKE ?').bind('%'+q+'%').all()).results.map(x=>x.restaurant_id));
+    rows=rows.filter(r=>(r.name+' '+r.cuisine+' '+r.area).toLowerCase().includes(q)||dishRest.has(r.id))}
+   if(veg)rows=rows.filter(r=>r.veg);
+   rows=rows.filter(r=>r.rating>=minR);
+   rows.sort((a,b)=>sort==='time'?a.time-b.time:sort==='cost'?a.cost-b.cost:sort==='dist'?a.dist-b.dist:b.rating-a.rating);
+   return json(req,{restaurants:rows});
+  }
+  let m=p.match(/^\/restaurants\/([\w-]+)$/);
+  if(m&&req.method==='GET'){
+   const r=await env.DB.prepare('SELECT * FROM restaurants WHERE id=?').bind(m[1]).first();
+   if(!r)return json(req,{error:'restaurant not found'},404);
+   const menu=(await env.DB.prepare('SELECT * FROM menu_items WHERE restaurant_id=? AND COALESCE(available,1)=1 ORDER BY bestseller DESC,cat,name').bind(m[1]).all()).results;
+   return json(req,{restaurant:r,menu});
+  }
+  if(p==='/menu'&&req.method==='GET'){
+   const q=(u.searchParams.get('q')||'').toLowerCase();
+   const rows=(await env.DB.prepare('SELECT m.*,r.name restaurant_name FROM menu_items m JOIN restaurants r ON r.id=m.restaurant_id WHERE lower(m.name) LIKE ? OR lower(m.cat) LIKE ?').bind('%'+q+'%','%'+q+'%').all()).results;
+   return json(req,{menu:rows});
+  }
+  if(p==='/orders'&&req.method==='POST'){
+   const b=await req.json().catch(()=>null);if(!b)return json(req,{error:'bad json'},400);
+   const name=String(b.name||'').trim(),phone=String(b.phone||'').trim(),addr=String(b.addr||'').trim(),pay=String(b.pay||'Cash on Delivery');
+   if(name.length<3||!/^[6-9]\d{9}$/.test(phone)||addr.length<12)return json(req,{error:'invalid details'},400);
+   const rid=String(b.restaurantId||b.restaurant_id||'');
+   const rest=await env.DB.prepare('SELECT * FROM restaurants WHERE id=?').bind(rid).first();
+   if(!rest)return json(req,{error:'restaurant not found'},400);
+   const menu=(await env.DB.prepare('SELECT * FROM menu_items WHERE restaurant_id=? AND COALESCE(available,1)=1').bind(rid).all()).results;
+   const byId=Object.fromEntries(menu.map(x=>[x.id,x]));
+   const items={};let sub=0;const lines=[];
+   for(const[k,v]of Object.entries(b.items||{})){if(!(k in byId))continue;const q=Math.min(50,Math.max(0,parseInt(v)||0));
+    if(q){items[k]=q;sub+=byId[k].price*q;lines.push(`${byId[k].name} x ${q} = Rs.${byId[k].price*q}`)}}
+   if(!sub)return json(req,{error:'empty cart'},400);
+   let discount=0,delivery=sub>=299?0:30,promo=null;
+   let code=String(b.promo||'').trim().toUpperCase();if(code==='KHAAM50')code='JAIKA50';
+   if(code){const o=OFFERS.find(x=>x.code===code);
+    if(!o)return json(req,{error:'invalid promo code'},400);
+    if(sub<o.min)return json(req,{error:`${code} needs order above Rs.${o.min}`},400);
+    promo=code;
+    if(o.type==='percent')discount=Math.min(o.cap,Math.floor(sub*o.value/100));
+    else if(o.type==='flat')discount=o.value;
+    else if(o.type==='freedel')delivery=0;}
+   const total=sub-discount+delivery,id='JK'+Date.now().toString().slice(-6)+Math.floor(Math.random()*90+10),placedAt=Date.now();
+   await env.DB.prepare('INSERT INTO orders(id,items,name,phone,addr,pay,total,placed_at,restaurant_id,status,promo,discount,delivery,subtotal) VALUES(?,?,?,?,?,?,?,?,?,NULL,?,?,?,?)')
+    .bind(id,JSON.stringify(items),name,phone,addr,pay,total,placedAt,rid,promo,discount,delivery,sub).run();
+   const order={id,restaurant_id:rid,items,name,phone,addr,pay,subtotal:sub,discount,delivery,promo,total,placedAt,status:0};
+   const email=await notifyEmail(env,order,rest,lines.join('\n'));
+   return json(req,{...order,restaurant_name:rest.name,email},201);
+  }
+  m=p.match(/^\/orders\/((?:KH|JK)\d+)$/i);
+  if(m&&req.method==='GET'){
+   const r=await env.DB.prepare('SELECT o.*,r.name restaurant_name FROM orders o LEFT JOIN restaurants r ON r.id=o.restaurant_id WHERE o.id=?').bind(m[1].toUpperCase()).first();
+   if(!r)return json(req,{error:'not found'},404);
+   return json(req,{...pubOrder(r),restaurant_name:r.restaurant_name});
+  }
+  m=p.match(/^\/orders\/((?:KH|JK)\d+)\/status$/i);
+  if(m&&(req.method==='POST'||req.method==='PATCH')){
+   if(env.ADMIN_KEY&&req.headers.get('x-admin-key')!==env.ADMIN_KEY)return json(req,{error:'unauthorized'},401);
+   const b=await req.json().catch(()=>({}));const s=parseInt(b.status);
+   if(!(s>=0&&s<=3))return json(req,{error:'status must be 0-3'},400);
+   const r=await env.DB.prepare('UPDATE orders SET status=? WHERE id=?').bind(s,m[1].toUpperCase()).run();
+   if(!r.meta.changes)return json(req,{error:'not found'},404);
+   return json(req,{id:m[1].toUpperCase(),status:s});
+  }
+  m=p.match(/^\/orders\/((?:KH|JK)\d+)\/rate$/i);
+  if(m&&req.method==='POST'){
+   const b=await req.json().catch(()=>({}));const stars=parseInt(b.stars);
+   if(!(stars>=1&&stars<=5))return json(req,{error:'stars must be 1-5'},400);
+   const r=await env.DB.prepare('UPDATE orders SET stars=?,review=? WHERE id=?').bind(stars,String(b.review||'').slice(0,300),m[1].toUpperCase()).run();
+   if(!r.meta.changes)return json(req,{error:'not found'},404);
+   return json(req,{id:m[1].toUpperCase(),stars});
+  }
+
+  if(p.startsWith('/admin/')){
+   if(!isAdmin(req,env))return json(req,{error:'unauthorized - set correct admin key'},401);
+   if(p==='/admin/stats'&&req.method==='GET'){
+    const day=Date.now()-86400000;
+    const t=await env.DB.prepare('SELECT COUNT(*) orders,COALESCE(SUM(total),0) revenue FROM orders WHERE placed_at>?').bind(day).first();
+    const live=await env.DB.prepare('SELECT COUNT(*) c FROM orders WHERE COALESCE(status,0)<3 AND placed_at>?').bind(day).first();
+    const rc=await env.DB.prepare('SELECT COUNT(*) c FROM restaurants').first();
+    const mc=await env.DB.prepare('SELECT COUNT(*) c FROM menu_items').first();
+    return json(req,{todayOrders:t.orders,todayRevenue:t.revenue,liveOrders:live.c,restaurants:rc.c,menuItems:mc.c,adminKeySet:!!env.ADMIN_KEY});
+   }
+   if(p==='/admin/orders'&&req.method==='GET'){
+    const st=u.searchParams.get('status'),lim=Math.min(200,Math.max(1,parseInt(u.searchParams.get('limit')||50)));
+    let q='SELECT o.*,r.name restaurant_name FROM orders o LEFT JOIN restaurants r ON r.id=o.restaurant_id';
+    const binds=[];
+    if(st!==null&&st!==''){q+=' WHERE COALESCE(o.status,0)=?';binds.push(parseInt(st))}
+    q+=' ORDER BY o.placed_at DESC LIMIT ?';binds.push(lim);
+    const rows=(await env.DB.prepare(q).bind(...binds).all()).results;
+    // resolve item names
+    const menu=(await env.DB.prepare('SELECT id,name,price FROM menu_items').all()).results;
+    const byId=Object.fromEntries(menu.map(x=>[x.id,x]));
+    return json(req,{orders:rows.map(r=>{const o=adminOrder(r);
+      o.itemLines=Object.entries(o.items||{}).map(([k,v])=>({id:k,name:byId[k]?byId[k].name:k,qty:v,price:byId[k]?byId[k].price:0}));
+      if(o.status===null||o.status===undefined)o.status=statusOf(r.placed_at);
+      return o}),serverTime:Date.now()});
+   }
+   m=p.match(/^\/admin\/orders\/((?:KH|JK)\d+)\/status$/i);
+   if(m&&(req.method==='POST'||req.method==='PATCH')){
+    const b=await req.json().catch(()=>({}));const st=parseInt(b.status);
+    if(!(st>=0&&st<=3))return json(req,{error:'status must be 0-3'},400);
+    const r=await env.DB.prepare('UPDATE orders SET status=? WHERE id=?').bind(st,m[1].toUpperCase()).run();
+    if(!r.meta.changes)return json(req,{error:'not found'},404);
+    return json(req,{id:m[1].toUpperCase(),status:st});
+   }
+   if(p==='/admin/restaurants'&&req.method==='GET'){
+    const rows=(await env.DB.prepare('SELECT r.*,(SELECT COUNT(*) FROM menu_items m WHERE m.restaurant_id=r.id) menu_count FROM restaurants r ORDER BY r.name').all()).results;
+    return json(req,{restaurants:rows});
+   }
+   if(p==='/admin/restaurants'&&req.method==='POST'){
+    const b=await req.json().catch(()=>null);if(!b||!String(b.name||'').trim())return json(req,{error:'name required'},400);
+    const id=slug(b.id||b.name);
+    await env.DB.prepare(`INSERT INTO restaurants(id,name,cuisine,area,rating,ratings,time,dist,cost,offer,emo,color,veg,open)
+     VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET name=excluded.name,cuisine=excluded.cuisine,area=excluded.area,
+     rating=excluded.rating,time=excluded.time,dist=excluded.dist,cost=excluded.cost,offer=excluded.offer,emo=excluded.emo,
+     color=excluded.color,veg=excluded.veg,open=excluded.open`)
+     .bind(id,String(b.name).trim(),String(b.cuisine||''),String(b.area||''),num(b.rating,4.5),parseInt(b.ratings)||0,
+      parseInt(b.time)||30,num(b.dist,1),parseInt(b.cost)||300,String(b.offer||''),String(b.emo||'🍽️'),
+      String(b.color||'#0a7a45'),b.veg?1:0,b.open===0||b.open===false?0:1).run();
+    const r=await env.DB.prepare('SELECT * FROM restaurants WHERE id=?').bind(id).first();
+    return json(req,{restaurant:r},201);
+   }
+   m=p.match(/^\/admin\/restaurants\/([\w-]+)$/);
+   if(m&&req.method==='DELETE'){
+    await env.DB.prepare('DELETE FROM menu_items WHERE restaurant_id=?').bind(m[1]).run();
+    const r=await env.DB.prepare('DELETE FROM restaurants WHERE id=?').bind(m[1]).run();
+    if(!r.meta.changes)return json(req,{error:'not found'},404);
+    return json(req,{deleted:m[1]});
+   }
+   if(p==='/admin/menu'&&req.method==='GET'){
+    const rid=u.searchParams.get('restaurant_id')||'';
+    const rows=rid?(await env.DB.prepare('SELECT m.*,r.name restaurant_name FROM menu_items m JOIN restaurants r ON r.id=m.restaurant_id WHERE m.restaurant_id=? ORDER BY m.cat,m.name').bind(rid).all()).results
+     :(await env.DB.prepare('SELECT m.*,r.name restaurant_name FROM menu_items m JOIN restaurants r ON r.id=m.restaurant_id ORDER BY r.name,m.cat,m.name').all()).results;
+    return json(req,{menu:rows});
+   }
+   if(p==='/admin/menu'&&req.method==='POST'){
+    const b=await req.json().catch(()=>null);
+    if(!b||!String(b.name||'').trim()||!b.restaurant_id)return json(req,{error:'name and restaurant_id required'},400);
+    const rest=await env.DB.prepare('SELECT id FROM restaurants WHERE id=?').bind(String(b.restaurant_id)).first();
+    if(!rest)return json(req,{error:'restaurant not found'},400);
+    const price=parseInt(b.price);if(!(price>0))return json(req,{error:'price must be above 0'},400);
+    const id=slug(b.id||(b.restaurant_id+'-'+b.name));
+    await env.DB.prepare(`INSERT INTO menu_items(id,restaurant_id,name,cat,price,desc,emo,veg,bestseller,rating,available)
+     VALUES(?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET restaurant_id=excluded.restaurant_id,name=excluded.name,
+     cat=excluded.cat,price=excluded.price,desc=excluded.desc,emo=excluded.emo,veg=excluded.veg,
+     bestseller=excluded.bestseller,rating=excluded.rating,available=excluded.available`)
+     .bind(id,String(b.restaurant_id),String(b.name).trim(),String(b.cat||'Main Course'),price,String(b.desc||''),
+      String(b.emo||'🍽️'),b.veg?1:0,b.bestseller?1:0,num(b.rating,4.5),b.available===0||b.available===false?0:1).run();
+    const item=await env.DB.prepare('SELECT * FROM menu_items WHERE id=?').bind(id).first();
+    return json(req,{item},201);
+   }
+   m=p.match(/^\/admin\/menu\/([\w-]+)$/);
+   if(m&&req.method==='DELETE'){
+    const r=await env.DB.prepare('DELETE FROM menu_items WHERE id=?').bind(m[1]).run();
+    if(!r.meta.changes)return json(req,{error:'not found'},404);
+    return json(req,{deleted:m[1]});
+   }
+   return json(req,{error:'admin route not found'},404);
+  }
+  return json(req,{error:'not found'},404);
+ }catch(e){return json(req,{error:'server error'},500)}
+}};
