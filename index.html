@@ -89,7 +89,7 @@ section{margin:34px 0;padding-bottom:6px;border-bottom:1px solid #eef0ee}.panel{
 <header><div class="wrap hin">
 <div class="brandCol"><a class="brand" href="#" id="brandHome"><span class="tile">J</span>jaika</a>
 <button class="loc" id="locBtn" type="button" aria-haspopup="dialog" aria-label="Select delivery location"><b>Deliver to</b><span id="locName">Assam, India ▾</span></button></div>
-<nav class="hnav"><a href="#offers">Offers</a><a href="#track">Track</a><a href="#partner">Partner</a></nav>
+<nav class="hnav"><a href="#partner">Partner</a></nav>
 </div></header>
 <div class="hero"><div class="wrap">
 <h1>Order food you love</h1><p>Restaurants and kitchens near you — offers, ratings and live tracking.</p>
@@ -349,7 +349,7 @@ document.querySelectorAll('.tabbar button').forEach(b=>b.onclick=()=>{
  if(t==='cart'){show('cartPanel',1);document.getElementById('cartPanel').scrollIntoView()}
  if(t==='orders'){show('track',1);document.getElementById('track').scrollIntoView()}
 });
-</script><!-- Jaika UI redesign: paste all of this into index.html, just before <!-- Jaika track animation layer v1 -->
+</script><!-- Jaika track animation layer v1 -->
 <style>
 /* Track panel entrance */
 body[data-view=orders] #track{animation:trackIn .45s cubic-bezier(.2,.9,.3,1.1) both}
@@ -537,7 +537,7 @@ new MutationObserver(enhance).observe(box,{childList:true});
 enhance();
 })();
 </script>
-</body> -->
+<!-- Jaika UI redesign layer -->
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
 :root{--red:#e23744;--ink:#1c1c1c;--mut:#6b6f7b;--line:#ebedf2;--soft:#f6f7f9;--ok:#1f7a3f;--g:#1f7a3f}
@@ -1286,7 +1286,7 @@ $a('xBtn').onclick=()=>{
  q.delete('xlogin');q.delete('xerror');
  history.replaceState(null,'',location.pathname+(q.toString()?'?'+q:'')+location.hash);
  if(err){openAuth();msg(err);return}
- authCall('/auth/x/complete',{code}).then(signedIn).catch(e=>{openAuth();msg(e.message)});
+ authCall('/auth/x/complete',{code}).then(d=>{signedIn(d);openAuth()}).catch(e=>{openAuth();msg(e.message)});
 })();
 
 /* Profile */

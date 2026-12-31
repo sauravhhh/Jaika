@@ -230,7 +230,7 @@ $a('xBtn').onclick=()=>{
  q.delete('xlogin');q.delete('xerror');
  history.replaceState(null,'',location.pathname+(q.toString()?'?'+q:'')+location.hash);
  if(err){openAuth();msg(err);return}
- authCall('/auth/x/complete',{code}).then(signedIn).catch(e=>{openAuth();msg(e.message)});
+ authCall('/auth/x/complete',{code}).then(d=>{signedIn(d);openAuth()}).catch(e=>{openAuth();msg(e.message)});
 })();
 
 /* Profile */
