@@ -7,7 +7,7 @@ const OFFERS=[
  {code:'FREEDEL',title:'Free delivery',desc:'On orders above ₹149',type:'freedel',value:0,cap:30,min:149},
  {code:'FIRST100',title:'₹100 OFF',desc:'On orders above ₹399',type:'flat',value:100,cap:100,min:399}];
 function cors(req){const o=req.headers.get('Origin')||'';const ok=/^https:\/\/(www\.)?sauravhhh\.com$/.test(o)||/^https:\/\/jaika[a-z0-9-]*\.vercel\.app$/.test(o)||o==='https://sauravhhhgithubio.vercel.app'||o.startsWith('http://localhost')||o.startsWith('http://127.0.0.1');
- return {'Access-Control-Allow-Origin':ok?o:'https://sauravhhh.com','Access-Control-Allow-Methods':'GET,POST,PATCH,DELETE,OPTIONS','Access-Control-Allow-Headers':'Content-Type,x-admin-key','Vary':'Origin'}}
+ return {'Access-Control-Allow-Origin':ok?o:'https://sauravhhh.com','Access-Control-Allow-Methods':'GET,POST,PATCH,DELETE,OPTIONS','Access-Control-Allow-Headers':'Content-Type,x-admin-key,Authorization','Vary':'Origin'}}
 const json=(req,o,s=200)=>new Response(JSON.stringify(o),{status:s,headers:{'Content-Type':'application/json',...cors(req)}});
 function statusOf(t){const m=(Date.now()-t)/60000;return m<1?0:m<3?1:m<6?2:3}
 // Delivery partner pool — auto-assigned (least busy first) when an order goes Out for delivery.
@@ -40,8 +40,10 @@ async function init(env){
  await env.DB.batch([
   env.DB.prepare(`CREATE TABLE IF NOT EXISTS restaurants(id TEXT PRIMARY KEY,name TEXT,cuisine TEXT,area TEXT,rating REAL,ratings INTEGER,time INTEGER,dist REAL,cost INTEGER,offer TEXT,emo TEXT,color TEXT,veg INTEGER)`),
   env.DB.prepare(`CREATE TABLE IF NOT EXISTS menu_items(id TEXT PRIMARY KEY,restaurant_id TEXT,name TEXT,cat TEXT,price INTEGER,desc TEXT,emo TEXT,veg INTEGER,bestseller INTEGER,rating REAL)`),
-  env.DB.prepare(`CREATE TABLE IF NOT EXISTS orders(id TEXT PRIMARY KEY,items TEXT,name TEXT,phone TEXT,addr TEXT,pay TEXT,total INTEGER,placed_at INTEGER)`)]);
- for(const c of ['restaurant_id TEXT','status INTEGER','promo TEXT','discount INTEGER DEFAULT 0','delivery INTEGER DEFAULT 0','subtotal INTEGER DEFAULT 0','stars INTEGER','review TEXT','delivery_guy_id TEXT','delivery_guy_name TEXT','delivery_guy_vehicle TEXT','delivery_guy_rating REAL'])
+  env.DB.prepare(`CREATE TABLE IF NOT EXISTS orders(id TEXT PRIMARY KEY,items TEXT,name TEXT,phone TEXT,addr TEXT,pay TEXT,total INTEGER,placed_at INTEGER)`),
+  env.DB.prepare(`CREATE TABLE IF NOT EXISTS customers(id TEXT PRIMARY KEY,name TEXT,email TEXT UNIQUE,phone TEXT,pass_hash TEXT,salt TEXT,address TEXT,google_sub TEXT,created_at INTEGER)`),
+  env.DB.prepare(`CREATE TABLE IF NOT EXISTS sessions(token_hash TEXT PRIMARY KEY,customer_id TEXT,expires_at INTEGER)`)]);
+ for(const c of ['restaurant_id TEXT','status INTEGER','promo TEXT','discount INTEGER DEFAULT 0','delivery INTEGER DEFAULT 0','subtotal INTEGER DEFAULT 0','stars INTEGER','review TEXT','delivery_guy_id TEXT','delivery_guy_name TEXT','delivery_guy_vehicle TEXT','delivery_guy_rating REAL','customer_id TEXT'])
   try{await env.DB.prepare(`ALTER TABLE orders ADD COLUMN ${c}`).run()}catch(e){}
  for(const [t,c] of [['restaurants','open INTEGER DEFAULT 1'],['menu_items','available INTEGER DEFAULT 1']])
   try{await env.DB.prepare(`ALTER TABLE ${t} ADD COLUMN ${c}`).run()}catch(e){}
@@ -79,12 +81,34 @@ const routeOf=r=>{const parts=String(r.addr||'').split(',').map(s=>s.trim()).fil
   to:parts.slice(-2).join(', ')||'Your address',
   distance_km:(r.restaurant_dist===undefined?null:r.restaurant_dist),
   eta_min:(r.restaurant_time===undefined?null:r.restaurant_time)}};
+
+// Customer sign-in: email + password (PBKDF2) and Google OAuth (set GOOGLE_CLIENT_ID var to enable). Session token stored hashed in D1.
+const enc=new TextEncoder();
+const toHex=b=>[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');
+const fromHex=h=>new Uint8Array(h.match(/../g).map(x=>parseInt(x,16)));
+async function sha256hex(str){return toHex(await crypto.subtle.digest('SHA-256',enc.encode(str)))}
+async function hashPass(pass,saltHex){
+ const key=await crypto.subtle.importKey('raw',enc.encode(pass),'PBKDF2',false,['deriveBits']);
+ const bits=await crypto.subtle.deriveBits({name:'PBKDF2',salt:fromHex(saltHex),iterations:100000,hash:'SHA-256'},key,256);
+ return toHex(bits)}
+const pubUser=c=>({id:c.id,name:c.name,email:c.email||'',phone:c.phone||'',address:c.address||'',google:!!c.google_sub});
+async function makeSession(env,customerId){
+ const token=toHex(crypto.getRandomValues(new Uint8Array(32)));
+ await env.DB.prepare('INSERT INTO sessions(token_hash,customer_id,expires_at) VALUES(?,?,?)')
+  .bind(await sha256hex(token),customerId,Date.now()+90*86400000).run();
+ return token}
+async function authUser(req,env){
+ const h=req.headers.get('Authorization')||'';
+ if(!h.startsWith('Bearer '))return null;
+ const row=await env.DB.prepare('SELECT c.* FROM sessions s JOIN customers c ON c.id=s.customer_id WHERE s.token_hash=? AND s.expires_at>?')
+  .bind(await sha256hex(h.slice(7)),Date.now()).first();
+ return row||null}
 export default{async fetch(req,env){
  if(req.method==='OPTIONS')return new Response(null,{headers:cors(req)});
  const u=new URL(req.url),p=u.pathname;
  try{
   await init(env);
-  if(p==='/health')return json(req,{ok:true,service:'jaika-api',email:env.RESEND_API_KEY?'configured':'no-key',version:4,admin:true,riders:RIDERS.length});
+  if(p==='/health')return json(req,{ok:true,service:'jaika-api',email:env.RESEND_API_KEY?'configured':'no-key',version:5,admin:true,auth:true,google:!!env.GOOGLE_CLIENT_ID,riders:RIDERS.length});
   if(p==='/offers')return json(req,{offers:OFFERS});
   if(p==='/restaurants'&&req.method==='GET'){
    const q=(u.searchParams.get('q')||'').toLowerCase(),veg=u.searchParams.get('veg')==='1',
@@ -109,6 +133,82 @@ export default{async fetch(req,env){
    const rows=(await env.DB.prepare('SELECT m.*,r.name restaurant_name FROM menu_items m JOIN restaurants r ON r.id=m.restaurant_id WHERE lower(m.name) LIKE ? OR lower(m.cat) LIKE ?').bind('%'+q+'%','%'+q+'%').all()).results;
    return json(req,{menu:rows});
   }
+
+  if(p==='/auth/signup'&&req.method==='POST'){
+   const b=await req.json().catch(()=>null);if(!b)return json(req,{error:'bad json'},400);
+   const name=String(b.name||'').trim(),email=String(b.email||'').trim().toLowerCase(),
+    phone=String(b.phone||'').trim(),pass=String(b.password||'');
+   if(name.length<3)return json(req,{error:'Enter your full name'},400);
+   if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))return json(req,{error:'Enter a valid email address'},400);
+   if(phone&&!/^[6-9]\d{9}$/.test(phone))return json(req,{error:'Enter a valid 10-digit mobile number'},400);
+   if(pass.length<6)return json(req,{error:'Password must be at least 6 characters'},400);
+   const exists=await env.DB.prepare('SELECT id FROM customers WHERE email=?').bind(email).first();
+   if(exists)return json(req,{error:'Account already exists. Sign in instead.'},409);
+   const salt=toHex(crypto.getRandomValues(new Uint8Array(16)));
+   const id='cu'+Date.now().toString(36)+toHex(crypto.getRandomValues(new Uint8Array(4)));
+   await env.DB.prepare('INSERT INTO customers(id,name,email,phone,pass_hash,salt,address,created_at) VALUES(?,?,?,?,?,?,?,?)')
+    .bind(id,name,email,phone||null,await hashPass(pass,salt),salt,String(b.address||'').trim().slice(0,300),Date.now()).run();
+   const token=await makeSession(env,id);
+   return json(req,{token,user:{id,name,email,phone,address:String(b.address||'').trim(),google:false}},201);
+  }
+  if(p==='/auth/login'&&req.method==='POST'){
+   const b=await req.json().catch(()=>null);if(!b)return json(req,{error:'bad json'},400);
+   const email=String(b.email||'').trim().toLowerCase(),pass=String(b.password||'');
+   const c=await env.DB.prepare('SELECT * FROM customers WHERE email=?').bind(email).first();
+   if(!c||!c.pass_hash||await hashPass(pass,c.salt)!==c.pass_hash)
+    return json(req,{error:c&&c.google_sub&&!c.pass_hash?'This account uses Google sign-in':'Wrong email or password'},401);
+   const token=await makeSession(env,c.id);
+   return json(req,{token,user:pubUser(c)});
+  }
+  // Google OAuth: ready, enabled once GOOGLE_CLIENT_ID var is set on the Worker
+  // (same Web Client ID goes into GOOGLE_CLIENT_ID in index.html).
+  if(p==='/auth/google'&&req.method==='POST'){
+   if(!env.GOOGLE_CLIENT_ID)return json(req,{error:'Google sign-in is not set up yet'},501);
+   const b=await req.json().catch(()=>null);
+   const cred=String((b&&b.credential)||'');if(!cred)return json(req,{error:'missing Google credential'},400);
+   let info=null;
+   try{const r=await fetch('https://oauth2.googleapis.com/tokeninfo?id_token='+encodeURIComponent(cred));
+    if(r.ok)info=await r.json()}catch(e){}
+   if(!info||info.aud!==env.GOOGLE_CLIENT_ID||!info.email||info.email_verified!=='true')
+    return json(req,{error:'Google sign-in could not be verified'},401);
+   const email=String(info.email).toLowerCase();
+   let c=await env.DB.prepare('SELECT * FROM customers WHERE google_sub=? OR email=?').bind(info.sub,email).first();
+   if(!c){
+    const id='cu'+Date.now().toString(36)+toHex(crypto.getRandomValues(new Uint8Array(4)));
+    await env.DB.prepare('INSERT INTO customers(id,name,email,phone,pass_hash,salt,address,google_sub,created_at) VALUES(?,?,?,?,NULL,NULL,?,?,?)')
+     .bind(id,String(info.name||email.split('@')[0]).slice(0,80),email,null,'',info.sub,Date.now()).run();
+    c=await env.DB.prepare('SELECT * FROM customers WHERE id=?').bind(id).first();
+   }else if(!c.google_sub){
+    await env.DB.prepare('UPDATE customers SET google_sub=? WHERE id=?').bind(info.sub,c.id).run();c.google_sub=info.sub;
+   }
+   const token=await makeSession(env,c.id);
+   return json(req,{token,user:pubUser(c)});
+  }
+  if(p==='/auth/me'&&req.method==='GET'){
+   const c=await authUser(req,env);if(!c)return json(req,{error:'not signed in'},401);
+   return json(req,{user:pubUser(c)});
+  }
+  if(p==='/auth/logout'&&req.method==='POST'){
+   const h=req.headers.get('Authorization')||'';
+   if(h.startsWith('Bearer '))await env.DB.prepare('DELETE FROM sessions WHERE token_hash=?').bind(await sha256hex(h.slice(7))).run();
+   return json(req,{ok:true});
+  }
+  if(p==='/auth/profile'&&req.method==='POST'){
+   const c=await authUser(req,env);if(!c)return json(req,{error:'not signed in'},401);
+   const b=await req.json().catch(()=>({}));
+   const name=String(b.name||c.name).trim().slice(0,80),address=String(b.address!==undefined?b.address:(c.address||'')).trim().slice(0,300),
+    phone=String(b.phone!==undefined?b.phone:(c.phone||'')).trim();
+   if(name.length<3)return json(req,{error:'Enter your full name'},400);
+   if(phone&&!/^[6-9]\d{9}$/.test(phone))return json(req,{error:'Enter a valid 10-digit mobile number'},400);
+   await env.DB.prepare('UPDATE customers SET name=?,address=?,phone=? WHERE id=?').bind(name,address,phone||null,c.id).run();
+   return json(req,{user:{id:c.id,name,email:c.email||'',phone,address,google:!!c.google_sub}});
+  }
+  if(p==='/auth/orders'&&req.method==='GET'){
+   const c=await authUser(req,env);if(!c)return json(req,{error:'not signed in'},401);
+   const rows=(await env.DB.prepare('SELECT o.*,r.name restaurant_name,r.area restaurant_area,r.dist restaurant_dist,r.time restaurant_time FROM orders o LEFT JOIN restaurants r ON r.id=o.restaurant_id WHERE o.customer_id=? OR o.phone=? ORDER BY o.placed_at DESC LIMIT 20').bind(c.id,c.phone||'').all()).results;
+   for(const r of rows)await ensureDeliveryGuy(env,r);
+   return json(req,{orders:rows.map(r=>({...pubOrder(r),restaurant_name:r.restaurant_name,route:routeOf(r)}))});
+  }
   if(p==='/orders'&&req.method==='POST'){
    const b=await req.json().catch(()=>null);if(!b)return json(req,{error:'bad json'},400);
    const name=String(b.name||'').trim(),phone=String(b.phone||'').trim(),addr=String(b.addr||'').trim(),pay=String(b.pay||'Cash on Delivery');
@@ -132,8 +232,10 @@ export default{async fetch(req,env){
     else if(o.type==='flat')discount=o.value;
     else if(o.type==='freedel')delivery=0;}
    const total=sub-discount+delivery,id='JK'+Date.now().toString().slice(-6)+Math.floor(Math.random()*90+10),placedAt=Date.now();
-   await env.DB.prepare('INSERT INTO orders(id,items,name,phone,addr,pay,total,placed_at,restaurant_id,status,promo,discount,delivery,subtotal) VALUES(?,?,?,?,?,?,?,?,?,NULL,?,?,?,?)')
-    .bind(id,JSON.stringify(items),name,phone,addr,pay,total,placedAt,rid,promo,discount,delivery,sub).run();
+   const cust=await authUser(req,env);
+   await env.DB.prepare('INSERT INTO orders(id,items,name,phone,addr,pay,total,placed_at,restaurant_id,status,promo,discount,delivery,subtotal,customer_id) VALUES(?,?,?,?,?,?,?,?,?,NULL,?,?,?,?,?)')
+    .bind(id,JSON.stringify(items),name,phone,addr,pay,total,placedAt,rid,promo,discount,delivery,sub,cust?cust.id:null).run();
+   if(cust)await env.DB.prepare('UPDATE customers SET address=? WHERE id=?').bind(addr,cust.id).run();
    const order={id,restaurant_id:rid,items,name,phone,addr,pay,subtotal:sub,discount,delivery,promo,total,placedAt,status:0};
    const email=await notifyEmail(env,order,rest,lines.join('\n'));
    const route=routeOf({addr,restaurant_name:rest.name,restaurant_area:rest.area,restaurant_dist:rest.dist,restaurant_time:rest.time});
