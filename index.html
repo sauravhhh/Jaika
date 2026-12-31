@@ -256,6 +256,9 @@ function statusIndex(o){if(typeof o.status==='number')return o.status;const m=(D
 let trackTimer=null,trackId=null;
 function renderTrack(o){const steps=['Order placed','Preparing in kitchen','Out for delivery','Delivered'],idx=statusIndex(o);
  const g=o.delivery_guy,rt=o.route,prog=[12,38,72,100][idx];
+ const trackKey=[o.id,idx,(rt&&rt.from_area)||'',(rt&&rt.to)||'',(g&&g.name)||'',o.stars||''].join('|');
+ if(window.__jaikaTrackKey===trackKey&&$('trackResult').querySelector('iframe.gmapFrame'))return;
+ window.__jaikaTrackKey=trackKey;
  const etaBase=(rt&&rt.eta_min)||28,eta=[etaBase,Math.max(5,Math.ceil(etaBase*.75)),Math.max(3,Math.ceil(etaBase*.45)),0][idx];
  const heads=['Order is confirmed','Preparing your order','Order is on the way','Delivered'];
  const subs=['We have received your order','The kitchen is preparing your food','Your food is on the way to you','Enjoy your meal'];
@@ -264,18 +267,18 @@ function renderTrack(o){const steps=['Order placed','Preparing in kitchen','Out 
   '<div class="thPills"><span class="thPill">'+(idx>=3?'Completed':eta+' mins • On time')+'</span>'+
   (idx<3?'<span class="thLive"><i></i>Live updates on</span>':'')+'</div>'+
   '<div class="segBar">'+steps.map((t,i)=>'<span class="'+(i<=idx?'on':'')+'"></span>').join('')+'</div></div>';
- const pts=[[12,78],[34,58],[52,64],[68,38],[86,24]];
- const seg=Math.min(3,Math.floor(prog/25)),fr=(prog-seg*25)/25;
- const bx=pts[seg][0]+(pts[seg+1][0]-pts[seg][0])*fr,by=pts[seg][1]+(pts[seg+1][1]-pts[seg][1])*fr;
- const mapHtml='<div class="mapCard"><div class="mapArea" aria-label="Delivery route map">'+
-  '<svg viewBox="0 0 100 100" preserveAspectRatio="none"><path class="mapRouteBg" d="M12 78 L34 58 L52 64 L68 38 L86 24"/><path class="mapRoute" d="M12 78 L34 58 L52 64 L68 38 L86 24"/></svg>'+
-  '<span class="mapPin rest" style="left:12%;top:78%">🏪</span><span class="mapPin home" style="left:86%;top:24%">🏠</span>'+
-  '<span class="mapBike" style="left:'+bx+'%;top:'+by+'%">🛵</span>'+
-  '<span class="mapLabel from">'+esc((rt&&rt.from)||o.restaurant_name||'Restaurant')+'</span>'+
-  '<span class="mapLabel to">'+esc((rt&&rt.to)||'Your address')+'</span>'+
+ const origin=((rt&&rt.from_area)?rt.from_area+', ':'')+'Guwahati, Assam';
+ const destRaw=(rt&&rt.to)||o.addr||'Guwahati, Assam';
+ const dest=/assam|guwahati/i.test(destRaw)?destRaw:destRaw+', Guwahati, Assam';
+ const gmapEmbed='https://maps.google.com/maps?saddr='+encodeURIComponent(origin)+'&daddr='+encodeURIComponent(dest)+'&output=embed';
+ const gmapOpen='https://www.google.com/maps/dir/?api=1&origin='+encodeURIComponent(origin)+'&destination='+encodeURIComponent(dest)+'&travelmode=driving';
+ const mapHtml='<div class="mapCard"><div class="mapArea" aria-label="Google Map delivery route">'+
+  '<iframe class="gmapFrame" title="Google Map: delivery route" src="'+esc(gmapEmbed)+'" loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe>'+
+  '<span class="mapLabel from">🏪 '+esc((rt&&rt.from)||o.restaurant_name||'Restaurant')+'</span>'+
+  '<span class="mapLabel to">🏠 '+esc((rt&&rt.to)||'Your address')+'</span>'+
   (rt&&rt.distance_km!=null?'<span class="mapDist">📍 '+rt.distance_km+' km away</span>':'')+'</div>'+
   '<div class="routeBar"><div class="routeFill" style="width:'+prog+'%"></div><div class="routeBike" style="left:'+prog+'%">🛵</div></div>'+
-  '<div class="routeMeta"><span>'+steps[idx]+'</span>'+(idx<3?'<span>⏱️ Est. '+eta+' min</span>':'')+'<button type="button" class="refreshBtn" id="trackRefresh">↻ Refresh</button></div></div>';
+  '<div class="routeMeta"><span>'+steps[idx]+'</span>'+(idx<3?'<span>⏱️ Est. '+eta+' min</span>':'')+'<a class="gmapBtn" href="'+esc(gmapOpen)+'" target="_blank" rel="noopener">Open in Google Maps ↗</a><button type="button" class="refreshBtn" id="trackRefresh">↻ Refresh</button></div></div>';
  let tip=0;try{tip=+localStorage.getItem('jaika_tip_'+o.id)||0}catch(e){}
  const guyHtml=idx>=2?(g?'<div class="guyCard"><div class="guyAvatar">🛵</div><div style="flex:1"><b>I\'m '+esc(g.name)+', your delivery partner</b>'+
   '<div class="guySub">'+esc(g.vehicle||'Bike')+(g.rating?' · ★ '+g.rating:'')+'</div>'+
@@ -447,6 +450,10 @@ body[data-view=orders] #track{animation:trackIn .45s cubic-bezier(.2,.9,.3,1.1) 
 .mapLabel.from{left:8px;bottom:10px}.mapLabel.to{right:8px;top:10px}
 .mapDist{position:absolute;right:8px;bottom:10px;background:#146c3c;color:#fff;border-radius:99px;padding:5px 11px;font-size:.8rem;font-weight:800}
 .refreshBtn{border:1px solid var(--line);background:#fff;border-radius:99px;padding:6px 13px;font-weight:800;color:var(--red,#e23744);cursor:pointer}
+.gmapFrame{position:absolute;inset:0;width:100%;height:100%;border:0}
+.mapArea{background:#e8f0e8}
+.mapLabel,.mapDist{pointer-events:none;z-index:2}
+.gmapBtn{display:inline-flex;align-items:center;background:#1a73e8;color:#fff!important;border-radius:99px;padding:7px 14px;font-weight:800;font-size:.88rem;text-decoration:none;box-shadow:0 4px 14px rgba(26,115,232,.35)}
 .guyMsg{background:#fff;border-radius:12px;padding:9px 12px;margin-top:9px;font-size:.92rem;color:#334155;box-shadow:0 3px 10px rgba(20,108,60,.08)}
 .tipCard,.sumCard,.instrCard,.stepsCard,.rateCard{border:1px solid var(--line);border-radius:18px;padding:16px;margin:16px 0;background:#fff;animation:guyIn .55s .18s ease-out both}
 .tipCard span,.instrCard span{display:block;color:var(--mut);font-size:.9rem;margin-top:2px}
@@ -830,7 +837,7 @@ button.loc{display:flex;align-items:baseline;gap:6px;border-left:0;padding:2px 0
 <div class="locSheet">
 <button class="locClose" id="locClose" type="button" aria-label="Close">✕</button>
 <h3 id="locTitle">Select delivery location</h3>
-<p>Choose your area in Guwahati. Only restaurants delivering there will show.</p>
+<p>Choose your area in Guwahati. All stores stay visible, sorted nearest first.</p>
 <input class="locSearch" id="locSearch" placeholder="Search area, e.g. Zoo Road" aria-label="Search area">
 <button class="locGPS" id="locGPS" type="button">◎ Use my current location</button>
 <p class="locMsg" id="locMsg"></p>
@@ -849,8 +856,8 @@ const LOCS=[
 ];
 const AREA_COORD={};LOCS.forEach(l=>{if(l.area)AREA_COORD[l.area]=l});
 const $i=id=>document.getElementById(id);
-let loc=LOCS[0];
-try{const s=JSON.parse(localStorage.getItem('jaika_location')||'null');if(s&&s.name)loc=s}catch(e){}
+let loc=LOCS[0]; /* default: all stores, every visit */
+try{localStorage.removeItem('jaika_location')}catch(e){}
 function hav(a,b,c,d){const R=6371,t=x=>x*Math.PI/180;const h=Math.sin(t(c-a)/2)**2+Math.cos(t(a))*Math.cos(t(c))*Math.sin(t(d-b)/2)**2;return Math.max(.1,Math.round(2*R*Math.asin(Math.sqrt(h))*10)/10)}
 function applyDistances(){
  if(loc.lat!=null){RESTS.forEach(r=>{const a=AREA_COORD[r.area];if(a)r.dist=hav(loc.lat,loc.lng,a.lat,a.lng)})}
@@ -860,10 +867,10 @@ const origRenderRests=renderRests;
 renderRests=function(){
  applyDistances();origRenderRests();
  if(loc.area){
-  let visible=0;
-  document.querySelectorAll('#rgrid .rcard').forEach(c=>{const show=c.dataset.area===loc.area;c.style.display=show?'':'none';if(show)visible++});
-  const empty=$i('rEmpty');
-  if(!visible){empty.textContent='No restaurants delivering to '+loc.area+' match. Try another location or clear filters.';empty.style.display='block'}
+  const grid=$i('rgrid');
+  [...grid.querySelectorAll('.rcard')].sort((a,b)=>{
+   const ra=RESTS.find(r=>r.id===a.dataset.rest),rb=RESTS.find(r=>r.id===b.dataset.rest);
+   return ((ra&&ra.dist)||99)-((rb&&rb.dist)||99)}).forEach(c=>{c.style.display='';grid.appendChild(c)});
  }
 };
 let lastPrefill='';
@@ -871,7 +878,7 @@ function applyLoc(next,prefill){
  loc=next;
  try{localStorage.setItem('jaika_location',JSON.stringify(loc))}catch(e){}
  $i('locName').textContent=(loc.area?loc.name:'Assam, India')+' ▾';
- $i('restHeading').textContent=loc.area?('Restaurants delivering to '+loc.area):'Restaurants near you';
+ $i('restHeading').textContent=loc.area?('Restaurants near '+loc.area):'Restaurants near you';
  if(prefill&&loc.area){const addr=$i('caddr');const val=loc.area+', Guwahati, Assam';
   if(!addr.value.trim()||addr.value===lastPrefill){addr.value=val;lastPrefill=val}}
  renderLocList();renderRests();
