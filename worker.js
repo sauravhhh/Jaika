@@ -6,7 +6,7 @@ const OFFERS=[
  {code:'JAIKA50',title:'50% OFF up to ₹100',desc:'On orders above ₹199',type:'percent',value:50,cap:100,min:199},
  {code:'FREEDEL',title:'Free delivery',desc:'On orders above ₹149',type:'freedel',value:0,cap:30,min:149},
  {code:'FIRST100',title:'₹100 OFF',desc:'On orders above ₹399',type:'flat',value:100,cap:100,min:399}];
-function cors(req){const o=req.headers.get('Origin')||'';const ok=o==='https://sauravhhh.com'||o.startsWith('http://localhost')||o.startsWith('http://127.0.0.1');
+function cors(req){const o=req.headers.get('Origin')||'';const ok=/^https:\/\/(www\.)?sauravhhh\.com$/.test(o)||/^https:\/\/jaika[a-z0-9-]*\.vercel\.app$/.test(o)||o==='https://sauravhhhgithubio.vercel.app'||o.startsWith('http://localhost')||o.startsWith('http://127.0.0.1');
  return {'Access-Control-Allow-Origin':ok?o:'https://sauravhhh.com','Access-Control-Allow-Methods':'GET,POST,PATCH,DELETE,OPTIONS','Access-Control-Allow-Headers':'Content-Type,x-admin-key','Vary':'Origin'}}
 const json=(req,o,s=200)=>new Response(JSON.stringify(o),{status:s,headers:{'Content-Type':'application/json',...cors(req)}});
 function statusOf(t){const m=(Date.now()-t)/60000;return m<1?0:m<3?1:m<6?2:3}
