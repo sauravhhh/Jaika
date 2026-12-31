@@ -310,7 +310,127 @@ document.querySelectorAll('.tabbar button').forEach(b=>b.onclick=()=>{
  if(t==='cart'){show('cartPanel',1);document.getElementById('cartPanel').scrollIntoView()}
  if(t==='orders'){show('track',1);document.getElementById('track').scrollIntoView()}
 });
-</script><!-- Jaika UI redesign: paste all of this into index.html, just before </body> -->
+</script><!-- Jaika UI redesign: paste all of this into index.html, just before <!-- Jaika track animation layer v1 -->
+<style>
+/* Track panel entrance */
+body[data-view=orders] #track{animation:trackIn .45s cubic-bezier(.2,.9,.3,1.1) both}
+@keyframes trackIn{from{opacity:0;transform:translateY(22px) scale(.985)}to{opacity:1;transform:none}}
+#track h3{position:relative}
+#trackForm input{transition:border-color .2s ease,box-shadow .2s ease}
+#trackForm input:focus{border-color:var(--red,#e23744);box-shadow:0 0 0 4px rgba(226,55,68,.14);outline:none}
+/* Steps: stagger in, connector line fills, current step breathes */
+#trackResult .step{position:relative;animation:stepIn .5s cubic-bezier(.2,.9,.3,1.15) both}
+#trackResult .step:nth-child(2){animation-delay:.1s}
+#trackResult .step:nth-child(3){animation-delay:.2s}
+#trackResult .step:nth-child(4){animation-delay:.3s}
+@keyframes stepIn{from{opacity:0;transform:translateX(-16px)}to{transform:none}}
+#trackResult .step:not(:last-child)::before{content:"";position:absolute;left:12px;top:42px;bottom:-6px;width:3px;border-radius:9px;background:#e3e3e3}
+#trackResult .step.done:not(:last-child)::before{background:linear-gradient(var(--g,#1f7a3f),#57b877);background-size:100% 200%;animation:lineFlow 1.6s linear infinite}
+@keyframes lineFlow{from{background-position:0 0}to{background-position:0 200%}}
+#trackResult .step .dot{position:relative;z-index:1;animation:dotPop .45s cubic-bezier(.2,.9,.3,1.5) both}
+#trackResult .step:nth-child(2) .dot{animation-delay:.12s}
+#trackResult .step:nth-child(3) .dot{animation-delay:.22s}
+#trackResult .step:nth-child(4) .dot{animation-delay:.32s}
+@keyframes dotPop{0%{transform:scale(.3)}70%{transform:scale(1.25)}100%{transform:scale(1)}}
+#trackResult .step.current b{color:var(--red,#e23744)}
+#trackResult .step.current .dot{background:var(--red,#e23744);color:#fff;animation:dotPop .45s both,currentPing 1.4s ease-out .5s infinite}
+@keyframes currentPing{0%{box-shadow:0 0 0 0 rgba(226,55,68,.45)}100%{box-shadow:0 0 0 13px rgba(226,55,68,0)}}
+.liveDot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#22a355;margin-right:6px;animation:liveBlink 1.1s ease-in-out infinite alternate;vertical-align:1px}
+@keyframes liveBlink{from{opacity:.35;transform:scale(.8)}to{opacity:1;transform:scale(1.2)}}
+/* Delivery partner card */
+#trackResult .guyCard{animation:guyIn .55s cubic-bezier(.2,.9,.3,1.2) both;box-shadow:0 10px 28px rgba(31,122,63,.14)}
+@keyframes guyIn{from{opacity:0;transform:translateY(18px) scale(.97)}to{opacity:1;transform:none}}
+#trackResult .guyAvatar{position:relative;animation:avatarRide 1s ease-in-out infinite alternate}
+@keyframes avatarRide{from{transform:translateY(0) rotate(-3deg)}to{transform:translateY(-4px) rotate(3deg)}}
+#trackResult .guyAvatar::after{content:"";position:absolute;inset:-5px;border-radius:50%;border:2px solid rgba(31,122,63,.45);animation:avatarRing 1.6s ease-out infinite}
+@keyframes avatarRing{from{transform:scale(.85);opacity:1}to{transform:scale(1.22);opacity:0}}
+/* Route card: moving dashed road, driving bike, pulsing destination */
+#trackResult .routeCard{animation:guyIn .55s .12s cubic-bezier(.2,.9,.3,1.2) both;overflow:hidden}
+#trackResult .routeBar{height:10px;background:repeating-linear-gradient(90deg,#d8ded8 0 14px,#eef1ee 14px 26px);animation:roadMove 1s linear infinite}
+@keyframes roadMove{from{background-position:0 0}to{background-position:26px 0}}
+#trackResult .routeFill{background:linear-gradient(90deg,#57b877,var(--g,#1f7a3f));transition:width 1.4s cubic-bezier(.25,.8,.3,1);position:relative}
+#trackResult .routeFill::after{content:"";position:absolute;inset:0;border-radius:99px;background:linear-gradient(105deg,transparent 35%,rgba(255,255,255,.55) 50%,transparent 65%);background-size:220% 100%;animation:fillShine 1.8s ease-in-out infinite}
+@keyframes fillShine{from{background-position:180% 0}to{background-position:-80% 0}}
+#trackResult .routeBike{transition:left 1.4s cubic-bezier(.25,.8,.3,1);animation:bikeDrive .55s ease-in-out infinite alternate;filter:drop-shadow(0 4px 5px rgba(0,0,0,.25))}
+@keyframes bikeDrive{from{transform:translateX(-50%) translateY(0) rotate(-2deg)}to{transform:translateX(-50%) translateY(-4px) rotate(2deg)}}
+#trackResult .routeEnds>div{animation:stepIn .5s ease-out both}
+#trackResult .routeEnds .to{animation-delay:.15s}
+#trackResult .routeEnds .to b::after{content:" 📍";display:inline-block;animation:pinDrop 1.3s ease-in-out infinite alternate}
+@keyframes pinDrop{from{transform:translateY(-3px)}to{transform:translateY(2px)}}
+#trackResult .routeMeta span{animation:chipPop .45s cubic-bezier(.2,.9,.3,1.4) both}
+#trackResult .routeMeta span:nth-child(2){animation-delay:.1s}
+#trackResult .routeMeta span:nth-child(3){animation-delay:.2s}
+@keyframes chipPop{from{opacity:0;transform:translateY(10px) scale(.85)}to{opacity:1;transform:none}}
+/* Rating stars cascade */
+#trackResult .stars button{animation:chipPop .4s ease-out both}
+#trackResult .stars button:nth-child(2){animation-delay:.06s}
+#trackResult .stars button:nth-child(3){animation-delay:.12s}
+#trackResult .stars button:nth-child(4){animation-delay:.18s}
+#trackResult .stars button:nth-child(5){animation-delay:.24s}
+#trackResult .stars button.on{animation:starGlow 1.2s ease-in-out infinite alternate}
+@keyframes starGlow{from{transform:scale(1)}to{transform:scale(1.14) rotate(-4deg)}}
+#trackResult.settled .step,#trackResult.settled .guyCard,#trackResult.settled .routeCard,#trackResult.settled .routeMeta span,#trackResult.settled .stars button{animation:none}
+@media(prefers-reduced-motion:reduce){
+ body[data-view=orders] #track,#trackResult .step,#trackResult .step .dot,#trackResult .step.current .dot,
+ #trackResult .step.done:not(:last-child)::before,#trackResult .guyCard,#trackResult .guyAvatar,
+ #trackResult .guyAvatar::after,#trackResult .routeCard,#trackResult .routeBar,#trackResult .routeFill::after,
+ #trackResult .routeBike,#trackResult .routeEnds>div,#trackResult .routeEnds .to b::after,
+ #trackResult .routeMeta span,#trackResult .stars button,#trackResult .stars button.on,.liveDot{animation:none!important}
+ #trackResult .routeFill,#trackResult .routeBike{transition:none!important}
+}
+</style>
+<script>
+(()=>{/* jaika-track-anim-v1 */
+const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const box=document.getElementById('trackResult');
+if(!box)return;
+let lastKey='',celebrated='';
+function enhance(){
+  const steps=[...box.querySelectorAll('.step')];
+  if(!steps.length)return;
+  const done=steps.filter(s=>s.classList.contains('done'));
+  const idx=done.length-1;
+  steps.forEach((s,i)=>s.classList.toggle('current',i===idx&&idx<3));
+  const progEl=box.querySelector('.routeFill'),bike=box.querySelector('.routeBike');
+  const target=progEl?parseFloat(progEl.style.width)||0:0;
+  const key=(box.querySelector('p')?.textContent||'')+'|'+idx+'|'+target;
+  const fresh=key!==lastKey;lastKey=key;
+  box.classList.toggle('settled',!fresh);
+  /* Live dot before "In progress" */
+  const cur=steps[idx]?.querySelector('div div');
+  if(cur&&idx<3&&!cur.querySelector('.liveDot')){
+    const d=document.createElement('span');d.className='liveDot';d.setAttribute('aria-hidden','true');
+    cur.prepend(d);
+  }
+  /* Bike drives along the route when status/progress changes */
+  if(!calm&&fresh&&progEl&&bike){
+    progEl.style.transition='none';bike.style.transition='none';
+    progEl.style.width='0%';bike.style.left='0%';
+    requestAnimationFrame(()=>requestAnimationFrame(()=>{
+      progEl.style.transition='';bike.style.transition='';
+      progEl.style.width=target+'%';bike.style.left=target+'%';
+    }));
+  }
+  /* Confetti once when delivered */
+  if(!calm&&idx>=3&&celebrated!==key){
+    celebrated=key;
+    const card=box.querySelector('.guyCard')||box;
+    const r=card.getBoundingClientRect(),cx=r.left+r.width/2,cy=Math.max(r.top+30,90);
+    const cols=['#e23744','#1f7a3f','#f2a007','#2b6cb0','#c2185b'];
+    for(let i=0;i<36;i++){const p=document.createElement('div');p.className='confetti';
+      p.style.background=cols[i%cols.length];p.style.left=cx+'px';p.style.top=cy+'px';
+      document.body.appendChild(p);
+      const a=Math.random()*Math.PI*2,v=100+Math.random()*210;
+      p.animate([{transform:'translate(0,0) rotate(0)',opacity:1},
+        {transform:`translate(${Math.cos(a)*v}px,${Math.sin(a)*v+210}px) rotate(${Math.random()*540-270}deg)`,opacity:0}],
+       {duration:1150+Math.random()*500,easing:'cubic-bezier(.2,.8,.4,1)'}).onfinish=()=>p.remove();}
+  }
+}
+new MutationObserver(enhance).observe(box,{childList:true});
+enhance();
+})();
+</script>
+</body> -->
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
 :root{--red:#e23744;--ink:#1c1c1c;--mut:#6b6f7b;--line:#ebedf2;--soft:#f6f7f9;--ok:#1f7a3f;--g:#1f7a3f}
