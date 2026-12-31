@@ -688,4 +688,143 @@ $i('locGPS').onclick=()=>{
 applyLoc(loc,true);
 })();
 </script>
+<!-- Jaika animation layer v1 -->
+<style>
+html{scroll-behavior:smooth}
+header{transition:box-shadow .25s ease}
+header.scrolled{box-shadow:0 6px 24px rgba(28,28,28,.10)}
+.tile{display:inline-grid;place-items:center;animation:tilePop .6s cubic-bezier(.2,.9,.3,1.4) both}
+@keyframes tilePop{0%{transform:scale(.4) rotate(-12deg);opacity:0}100%{transform:none;opacity:1}}
+.hero{position:relative;overflow:hidden}
+.hero .wrap{position:relative;z-index:1}
+.hero h1{animation:heroIn .55s ease-out both}
+.hero p{animation:heroIn .55s .08s ease-out both}
+.hero .searchbar{animation:heroIn .55s .16s ease-out both;transition:box-shadow .25s ease,border-color .25s ease}
+.hero .searchbar:focus-within{box-shadow:0 10px 30px rgba(226,55,68,.16)}
+@keyframes heroIn{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+.floatFood{position:absolute;z-index:0;pointer-events:none;opacity:.30;animation:floaty 5s ease-in-out infinite alternate;user-select:none}
+@keyframes floaty{from{transform:translateY(6px) rotate(-6deg)}to{transform:translateY(-14px) rotate(8deg)}}
+/* Scroll reveal (JS adds .anim-pre, observer adds .anim-in) */
+.anim-pre{opacity:0;transform:translateY(18px)}
+.anim-pre.anim-in{opacity:1;transform:none;transition:opacity .5s ease,transform .5s cubic-bezier(.2,.8,.3,1)}
+/* Cards & offers */
+.rcard{transition:transform .22s ease,box-shadow .22s ease}
+.rcard:hover{transform:translateY(-5px)}
+.offer{position:relative;overflow:hidden;transition:transform .22s ease,box-shadow .22s ease}
+.offer:hover{transform:translateY(-3px);box-shadow:0 12px 28px rgba(28,28,28,.10)}
+.offer::after{content:"";position:absolute;inset:0;background:linear-gradient(105deg,transparent 40%,rgba(255,255,255,.55) 50%,transparent 60%);transform:translateX(-120%);pointer-events:none}
+.offer:hover::after{transition:transform .7s ease;transform:translateX(120%)}
+.dish .addwrap .emo{transition:transform .25s ease}
+.dish:hover .addwrap .emo{transform:scale(1.05)}
+.addwrap .qty,.citem .qty{animation:pop .28s ease-out}
+.offer{animation:heroIn .5s ease-out both}
+.offer:nth-child(2){animation-delay:.08s}.offer:nth-child(3){animation-delay:.16s}
+#catChips .cat{animation:heroIn .45s ease-out both}
+#catChips .cat:nth-child(2){animation-delay:.05s}#catChips .cat:nth-child(3){animation-delay:.1s}
+#catChips .cat:nth-child(4){animation-delay:.15s}#catChips .cat:nth-child(5){animation-delay:.2s}
+#catChips .cat:nth-child(6){animation-delay:.25s}#catChips .cat:nth-child(n+7){animation-delay:.3s}
+.cat i{transition:transform .2s ease,box-shadow .2s ease}
+.cat:hover i{box-shadow:0 10px 22px rgba(226,55,68,.18)}
+/* Ripple */
+.btn,.add,.chip,.locGPS,.coupon button,.promorow button{position:relative;overflow:hidden}
+.ripple{position:absolute;border-radius:50%;background:rgba(226,55,68,.28);transform:scale(0);pointer-events:none;animation:ripple .55s ease-out forwards}
+.btn .ripple{background:rgba(255,255,255,.45)}
+@keyframes ripple{to{transform:scale(2.6);opacity:0}}
+/* Fly to cart */
+.flyDot{position:fixed;z-index:400;width:18px;height:18px;border-radius:50%;background:var(--red,#e23744);box-shadow:0 6px 16px rgba(226,55,68,.45);pointer-events:none;display:grid;place-items:center;color:#fff;font-size:11px;font-weight:800}
+/* Location sheet */
+.locOverlay.open{animation:fadeIn .25s ease-out}
+.locOverlay.open .locSheet{animation:sheetUp .38s cubic-bezier(.2,.9,.3,1.15)}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+@keyframes sheetUp{from{transform:translateY(60px);opacity:.4}to{transform:none;opacity:1}}
+.locItem{transition:background .18s ease,padding-left .18s ease}
+.locItem:hover{background:var(--soft,#f6f7f9);padding-left:8px}
+.locItem .pin{display:inline-block;animation:pinBob 1.6s ease-in-out infinite alternate}
+@keyframes pinBob{from{transform:translateY(0)}to{transform:translateY(-3px)}}
+/* Tracking */
+.routeBike{display:inline-block;animation:bikeBob .7s ease-in-out infinite alternate}
+@keyframes bikeBob{from{transform:translateY(0)}to{transform:translateY(-3px)}}
+.guyAvatar{animation:pop .4s ease-out}
+.stars button{transition:transform .15s ease}
+.stars button:hover{transform:scale(1.25) rotate(-6deg)}
+/* Confetti */
+.confetti{position:fixed;z-index:500;width:9px;height:14px;border-radius:2px;pointer-events:none}
+@media(prefers-reduced-motion:reduce){
+ html{scroll-behavior:auto}
+ .tile,.hero h1,.hero p,.hero .searchbar,.floatFood,.offer,#catChips .cat,.locOverlay.open,.locOverlay.open .locSheet,.locItem .pin,.routeBike,.guyAvatar,.addwrap .qty,.citem .qty{animation:none!important}
+ .anim-pre{opacity:1!important;transform:none!important;transition:none!important}
+ .offer::after{display:none}
+}
+</style>
+<script>
+(()=>{/* jaika-anim-v1 */
+const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+if(calm)return;
+/* Header shadow on scroll */
+const hdr=document.querySelector('header');
+addEventListener('scroll',()=>hdr.classList.toggle('scrolled',scrollY>8),{passive:true});
+/* Floating food in hero */
+const hero=document.querySelector('.hero');
+if(hero){['🍛','🥟','🍜','🍮','🌯'].forEach((e,i)=>{
+ const s=document.createElement('span');s.className='floatFood';s.textContent=e;s.setAttribute('aria-hidden','true');
+ s.style.cssText=`right:${4+i*13}%;top:${8+(i%3)*26}%;font-size:${26+(i%3)*10}px;animation-delay:${i*.55}s`;
+ hero.appendChild(s);});}
+/* Scroll reveal */
+const SEL='section>h2,.dish,.legal article,#partner .panel';
+if('IntersectionObserver' in window){
+ const io=new IntersectionObserver(es=>{let d=0;es.forEach(en=>{
+   if(en.isIntersecting){en.target.style.transitionDelay=(d++*60)+'ms';
+     en.target.classList.add('anim-in');io.unobserve(en.target);
+     setTimeout(()=>en.target.style.transitionDelay='',900);}})},{threshold:.1,rootMargin:'0px 0px -30px'});
+ const watch=root=>(root.querySelectorAll?root.querySelectorAll(SEL):[]).forEach(n=>{
+   if(!n.classList.contains('anim-pre')&&!n.classList.contains('anim-in')){n.classList.add('anim-pre');io.observe(n)}});
+ watch(document);
+ new MutationObserver(ms=>ms.forEach(m=>m.addedNodes.forEach(n=>{if(n.nodeType===1){watch(n);
+   if(n.matches&&n.matches(SEL)&&!n.classList.contains('anim-pre')){n.classList.add('anim-pre');io.observe(n)}}})))
+  .observe(document.body,{childList:true,subtree:true});
+}
+/* Ripple */
+document.addEventListener('click',e=>{
+ const b=e.target.closest('.btn,.add,.chip,.locGPS,.coupon button,.promorow button');
+ if(!b)return;const r=b.getBoundingClientRect(),s=document.createElement('span');
+ s.className='ripple';const d=Math.max(r.width,r.height);
+ s.style.cssText=`width:${d}px;height:${d}px;left:${e.clientX-r.left-d/2}px;top:${e.clientY-r.top-d/2}px`;
+ b.appendChild(s);setTimeout(()=>s.remove(),600);
+},true);
+/* Fly to cart on ADD / + */
+document.addEventListener('click',e=>{
+ const b=e.target.closest('[data-inc]');if(!b)return;
+ const from=b.getBoundingClientRect();
+ const tab=document.querySelector('[data-tab=cart]');
+ const bar=document.getElementById('cartbar');
+ const target=(tab&&tab.offsetParent)?tab:(bar&&bar.classList.contains('show')?bar:null);
+ if(!target)return;
+ const to=target.getBoundingClientRect(),dot=document.createElement('div');
+ dot.className='flyDot';dot.textContent='+1';
+ dot.style.left=(from.left+from.width/2-9)+'px';dot.style.top=(from.top+from.height/2-9)+'px';
+ document.body.appendChild(dot);
+ const dx=(to.left+to.width/2)-(from.left+from.width/2),dy=(to.top+to.height/2)-(from.top+from.height/2);
+ dot.animate([{transform:'translate(0,0) scale(1)',opacity:1},
+   {transform:`translate(${dx*.55}px,${dy-90}px) scale(.85)`,opacity:1,offset:.55},
+   {transform:`translate(${dx}px,${dy}px) scale(.35)`,opacity:.7}],
+  {duration:650,easing:'cubic-bezier(.3,.7,.4,1)'}).onfinish=()=>{
+   dot.remove();target.animate({transform:['scale(1)','scale(1.12)','scale(1)']},{duration:280,easing:'ease-out'});};
+},true);
+/* Confetti when order placed */
+const ok=document.getElementById('orderOk');let lastOk='';
+if(ok)new MutationObserver(()=>{
+ const shown=ok.style.display==='block'&&ok.textContent.trim();
+ if(!shown||ok.textContent===lastOk)return;lastOk=ok.textContent;
+ const r=ok.getBoundingClientRect(),cx=r.left+r.width/2,cy=Math.max(r.top,80);
+ const cols=['#e23744','#1f7a3f','#f2a007','#2b6cb0','#c2185b'];
+ for(let i=0;i<28;i++){const p=document.createElement('div');p.className='confetti';
+  p.style.background=cols[i%cols.length];p.style.left=cx+'px';p.style.top=cy+'px';
+  document.body.appendChild(p);
+  const a=Math.random()*Math.PI*2,v=90+Math.random()*190;
+  p.animate([{transform:'translate(0,0) rotate(0)',opacity:1},
+    {transform:`translate(${Math.cos(a)*v}px,${Math.sin(a)*v+190}px) rotate(${Math.random()*540-270}deg)`,opacity:0}],
+   {duration:1050+Math.random()*450,easing:'cubic-bezier(.2,.8,.4,1)'}).onfinish=()=>p.remove();}
+}).observe(ok,{attributes:true,attributeFilter:['style'],childList:true,subtree:true});
+})();
+</script>
 </body></html>
