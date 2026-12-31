@@ -1054,7 +1054,7 @@ if(ok)new MutationObserver(()=>{
 }).observe(ok,{attributes:true,attributeFilter:['style'],childList:true,subtree:true});
 })();
 </script>
-<!-- Jaika customer sign-in: email/password + Google OAuth placeholder + X OAuth (PKCE).
+<!-- Jaika customer sign-in: email/password + Google/Facebook placeholders + X OAuth (PKCE).
      To enable Google: paste the Web Client ID below (GOOGLE_CLIENT_ID) and set the
      same value as the GOOGLE_CLIENT_ID variable on the jaika-api Worker. -->
 <style>
@@ -1086,6 +1086,9 @@ if(ok)new MutationObserver(()=>{
 .gNote{text-align:center;color:var(--mut);font-size:.82rem;margin-top:8px}
 .xBtn{width:100%;display:flex;align-items:center;justify-content:center;gap:10px;background:#000;color:#fff;border:0;font:inherit;font-weight:700;padding:12px;border-radius:12px;cursor:pointer;margin-top:10px}
 .xBtn:active{transform:scale(.98)}
+.fbBtn{width:100%;display:flex;align-items:center;justify-content:center;gap:10px;background:#1877f2;color:#fff;border:0;font:inherit;font-weight:700;padding:12px;border-radius:12px;cursor:pointer;margin-top:10px}
+.fbBtn:active{transform:scale(.98)}
+.fbBtn:disabled{opacity:.55;cursor:default}
 #gBtnWrap{display:flex;justify-content:center}
 .authGuest{text-align:center;color:var(--mut);font-size:.88rem;margin-top:16px}
 .profHead{display:flex;align-items:center;gap:14px;margin-bottom:18px}
@@ -1122,6 +1125,8 @@ if(ok)new MutationObserver(()=>{
 <div id="gBtnWrap"></div>
 <p class="gNote" id="gNote"></p>
 <button type="button" class="xBtn" id="xBtn"><svg width="17" height="17" viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231 5.451-6.231Zm-1.161 17.52h1.833L7.084 4.126H5.117l11.966 15.644Z"/></svg>Continue with X</button>
+<button type="button" class="fbBtn" id="fbBtn" disabled><svg width="19" height="19" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#fff"/><path fill="#1877f2" d="M13.5 21v-7h2.4l.4-3h-2.8V9.1c0-.9.3-1.5 1.6-1.5h1.3V4.9c-.3 0-1.1-.1-2-.1-2 0-3.4 1.2-3.4 3.5V11H8.5v3H11v7h2.5Z"/></svg>Continue with Facebook</button>
+<p class="gNote" id="fbNote"></p>
 <p class="authGuest">You can also order as a guest, no account needed.</p>
 </div>
 <div id="authProfileView" style="display:none">
@@ -1139,6 +1144,7 @@ if(ok)new MutationObserver(()=>{
 <script>
 (()=>{
 const GOOGLE_CLIENT_ID=''; /* ← paste Google Web Client ID here to enable Google sign-in */
+const FB_APP_ID=''; /* ← paste Facebook App ID here to enable Facebook sign-in (also set FB_APP_ID + FB_APP_SECRET on jaika-api Worker) */
 const $a=id=>document.getElementById(id);
 const escA=s=>String(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 let auth=null;try{auth=JSON.parse(localStorage.getItem('jaika_auth')||'null')}catch(e){}
@@ -1246,6 +1252,29 @@ if(GOOGLE_CLIENT_ID){
  $a('gNote').textContent='Google sign-in coming soon.';
 }
 
+/* Facebook Login (placeholder until App ID is set) */
+if(FB_APP_ID){
+ const sc=document.createElement('script');sc.src='https://connect.facebook.net/en_US/sdk.js';sc.async=true;
+ sc.onload=()=>{
+  FB.init({appId:FB_APP_ID,cookie:true,xfbml:false,version:'v21.0'});
+  const b=$a('fbBtn');b.disabled=false;
+  b.onclick=()=>{
+   b.disabled=true;msg('');
+   FB.login(async resp=>{
+    try{
+     if(!resp.authResponse||!resp.authResponse.accessToken)throw new Error('Facebook sign-in was cancelled');
+     signedIn(await authCall('/auth/facebook',{accessToken:resp.authResponse.accessToken}));
+    }catch(err){msg(err.message)}
+    b.disabled=false;
+   },{scope:'public_profile,email'});
+  };
+ };
+ sc.onerror=()=>{$a('fbNote').textContent='Facebook sign-in could not load.'};
+ document.head.appendChild(sc);
+}else{
+ $a('fbNote').textContent='Facebook sign-in coming soon.';
+}
+
 /* X sign-in (OAuth 2.0 + PKCE via jaika-api /auth/x/start) */
 $a('xBtn').onclick=()=>{
  location.href=API+'/auth/x/start?return='+encodeURIComponent(location.origin+location.pathname);
@@ -1266,7 +1295,7 @@ function renderProfile(){
  const u=auth.user;
  $a('profAva').textContent=(u.name||'J').trim()[0].toUpperCase();
  $a('profName').textContent=u.name;
- $a('profEmail').textContent=(u.email||(u.xUsername?'@'+u.xUsername:''))+(u.google?' · Google account':'')+(u.x?' · X account':'');
+ $a('profEmail').textContent=(u.email||(u.xUsername?'@'+u.xUsername:''))+(u.google?' · Google account':'')+(u.x?' · X account':'')+(u.facebook?' · Facebook account':'');
  $a('pPhone').value=u.phone||'';$a('pAddr').value=u.address||'';
  $a('profMsg').textContent='';
  loadMyOrders();

@@ -47,9 +47,10 @@ async function init(env){
   env.DB.prepare(`CREATE TABLE IF NOT EXISTS x_login_codes(code_hash TEXT PRIMARY KEY,customer_id TEXT,expires_at INTEGER)`)]);
  for(const c of ['restaurant_id TEXT','status INTEGER','promo TEXT','discount INTEGER DEFAULT 0','delivery INTEGER DEFAULT 0','subtotal INTEGER DEFAULT 0','stars INTEGER','review TEXT','delivery_guy_id TEXT','delivery_guy_name TEXT','delivery_guy_vehicle TEXT','delivery_guy_rating REAL','customer_id TEXT'])
   try{await env.DB.prepare(`ALTER TABLE orders ADD COLUMN ${c}`).run()}catch(e){}
- for(const c of ['x_id TEXT','x_username TEXT'])
+ for(const c of ['x_id TEXT','x_username TEXT','fb_id TEXT'])
   try{await env.DB.prepare(`ALTER TABLE customers ADD COLUMN ${c}`).run()}catch(e){}
  try{await env.DB.prepare('CREATE UNIQUE INDEX IF NOT EXISTS idx_customers_x_id ON customers(x_id) WHERE x_id IS NOT NULL').run()}catch(e){}
+ try{await env.DB.prepare('CREATE UNIQUE INDEX IF NOT EXISTS idx_customers_fb_id ON customers(fb_id) WHERE fb_id IS NOT NULL').run()}catch(e){}
  for(const [t,c] of [['restaurants','open INTEGER DEFAULT 1'],['menu_items','available INTEGER DEFAULT 1']])
   try{await env.DB.prepare(`ALTER TABLE ${t} ADD COLUMN ${c}`).run()}catch(e){}
  const n=await env.DB.prepare('SELECT COUNT(*) c FROM restaurants').first();
@@ -96,7 +97,7 @@ async function hashPass(pass,saltHex){
  const key=await crypto.subtle.importKey('raw',enc.encode(pass),'PBKDF2',false,['deriveBits']);
  const bits=await crypto.subtle.deriveBits({name:'PBKDF2',salt:fromHex(saltHex),iterations:100000,hash:'SHA-256'},key,256);
  return toHex(bits)}
-const pubUser=c=>({id:c.id,name:c.name,email:c.email||'',phone:c.phone||'',address:c.address||'',google:!!c.google_sub,x:!!c.x_id,xUsername:c.x_username||''});
+const pubUser=c=>({id:c.id,name:c.name,email:c.email||'',phone:c.phone||'',address:c.address||'',google:!!c.google_sub,x:!!c.x_id,xUsername:c.x_username||'',facebook:!!c.fb_id});
 async function makeSession(env,customerId){
  const token=toHex(crypto.getRandomValues(new Uint8Array(32)));
  await env.DB.prepare('INSERT INTO sessions(token_hash,customer_id,expires_at) VALUES(?,?,?)')
@@ -127,7 +128,7 @@ export default{async fetch(req,env){
  const u=new URL(req.url),p=u.pathname;
  try{
   await init(env);
-  if(p==='/health')return json(req,{ok:true,service:'jaika-api',email:env.RESEND_API_KEY?'configured':'no-key',version:6,admin:true,auth:true,google:!!env.GOOGLE_CLIENT_ID,x:true,xPublic:!env.X_CLIENT_SECRET,riders:RIDERS.length});
+  if(p==='/health')return json(req,{ok:true,service:'jaika-api',email:env.RESEND_API_KEY?'configured':'no-key',version:7,admin:true,auth:true,google:!!env.GOOGLE_CLIENT_ID,x:true,xPublic:!env.X_CLIENT_SECRET,facebook:!!(env.FB_APP_ID&&env.FB_APP_SECRET),riders:RIDERS.length});
   if(p==='/offers')return json(req,{offers:OFFERS});
   if(p==='/restaurants'&&req.method==='GET'){
    const q=(u.searchParams.get('q')||'').toLowerCase(),veg=u.searchParams.get('veg')==='1',
@@ -168,14 +169,14 @@ export default{async fetch(req,env){
    await env.DB.prepare('INSERT INTO customers(id,name,email,phone,pass_hash,salt,address,created_at) VALUES(?,?,?,?,?,?,?,?)')
     .bind(id,name,email,phone||null,await hashPass(pass,salt),salt,String(b.address||'').trim().slice(0,300),Date.now()).run();
    const token=await makeSession(env,id);
-   return json(req,{token,user:{id,name,email,phone,address:String(b.address||'').trim(),google:false}},201);
+   return json(req,{token,user:{id,name,email,phone,address:String(b.address||'').trim(),google:false,x:false,xUsername:'',facebook:false}},201);
   }
   if(p==='/auth/login'&&req.method==='POST'){
    const b=await req.json().catch(()=>null);if(!b)return json(req,{error:'bad json'},400);
    const email=String(b.email||'').trim().toLowerCase(),pass=String(b.password||'');
    const c=await env.DB.prepare('SELECT * FROM customers WHERE email=?').bind(email).first();
    if(!c||!c.pass_hash||await hashPass(pass,c.salt)!==c.pass_hash)
-    return json(req,{error:c&&c.google_sub&&!c.pass_hash?'This account uses Google sign-in':'Wrong email or password'},401);
+    return json(req,{error:c&&!c.pass_hash&&c.google_sub?'This account uses Google sign-in':c&&!c.pass_hash&&c.fb_id?'This account uses Facebook sign-in':'Wrong email or password'},401);
    const token=await makeSession(env,c.id);
    return json(req,{token,user:pubUser(c)});
   }
@@ -199,6 +200,40 @@ export default{async fetch(req,env){
     c=await env.DB.prepare('SELECT * FROM customers WHERE id=?').bind(id).first();
    }else if(!c.google_sub){
     await env.DB.prepare('UPDATE customers SET google_sub=? WHERE id=?').bind(info.sub,c.id).run();c.google_sub=info.sub;
+   }
+   const token=await makeSession(env,c.id);
+   return json(req,{token,user:pubUser(c)});
+  }
+  // Facebook Login: ready, enabled once FB_APP_ID is set in index.html (auth layer)
+  // and FB_APP_ID variable + FB_APP_SECRET secret are set on the Worker.
+  // Frontend sends the FB JS SDK access token; Worker verifies it with debug_token
+  // (must be valid and issued for this app), then reads id/name/email from Graph.
+  if(p==='/auth/facebook'&&req.method==='POST'){
+   if(!env.FB_APP_ID||!env.FB_APP_SECRET)return json(req,{error:'Facebook sign-in is not set up yet'},501);
+   const b=await req.json().catch(()=>null);
+   const accessToken=String((b&&b.accessToken)||'');
+   if(!accessToken)return json(req,{error:'missing Facebook access token'},400);
+   let dbg=null;
+   try{const r=await fetch('https://graph.facebook.com/debug_token?input_token='+encodeURIComponent(accessToken)
+     +'&access_token='+encodeURIComponent(env.FB_APP_ID+'|'+env.FB_APP_SECRET));
+    if(r.ok)dbg=(await r.json()).data}catch(e){}
+   if(!dbg||!dbg.is_valid||String(dbg.app_id)!==String(env.FB_APP_ID)||(dbg.expires_at&&dbg.expires_at*1000<Date.now()))
+    return json(req,{error:'Facebook sign-in could not be verified'},401);
+   let me=null;
+   try{const r=await fetch('https://graph.facebook.com/me?fields=id,name,email&access_token='+encodeURIComponent(accessToken));
+    if(r.ok)me=await r.json()}catch(e){}
+   if(!me||!me.id||String(me.id)!==String(dbg.user_id))
+    return json(req,{error:'Could not read your Facebook profile'},401);
+   const email=me.email?String(me.email).toLowerCase():null;
+   let c=await env.DB.prepare('SELECT * FROM customers WHERE fb_id=? OR (? IS NOT NULL AND email=?)')
+    .bind(String(me.id),email,email).first();
+   if(!c){
+    const id='cu'+Date.now().toString(36)+toHex(crypto.getRandomValues(new Uint8Array(4)));
+    await env.DB.prepare('INSERT INTO customers(id,name,email,phone,pass_hash,salt,address,google_sub,x_id,x_username,fb_id,created_at) VALUES(?,?,?,NULL,NULL,NULL,?,NULL,NULL,NULL,?,?)')
+     .bind(id,String(me.name||(email?email.split('@')[0]:'Facebook user')).slice(0,80),email,'',String(me.id),Date.now()).run();
+    c=await env.DB.prepare('SELECT * FROM customers WHERE id=?').bind(id).first();
+   }else if(!c.fb_id){
+    await env.DB.prepare('UPDATE customers SET fb_id=? WHERE id=?').bind(String(me.id),c.id).run();c.fb_id=String(me.id);
    }
    const token=await makeSession(env,c.id);
    return json(req,{token,user:pubUser(c)});
@@ -290,7 +325,7 @@ export default{async fetch(req,env){
    if(name.length<3)return json(req,{error:'Enter your full name'},400);
    if(phone&&!/^[6-9]\d{9}$/.test(phone))return json(req,{error:'Enter a valid 10-digit mobile number'},400);
    await env.DB.prepare('UPDATE customers SET name=?,address=?,phone=? WHERE id=?').bind(name,address,phone||null,c.id).run();
-   return json(req,{user:{id:c.id,name,email:c.email||'',phone,address,google:!!c.google_sub}});
+   return json(req,{user:{id:c.id,name,email:c.email||'',phone,address,google:!!c.google_sub,x:!!c.x_id,xUsername:c.x_username||'',facebook:!!c.fb_id}});
   }
   if(p==='/auth/orders'&&req.method==='GET'){
    const c=await authUser(req,env);if(!c)return json(req,{error:'not signed in'},401);
