@@ -10,12 +10,38 @@ function cors(req){const o=req.headers.get('Origin')||'';const ok=/^https:\/\/(w
  return {'Access-Control-Allow-Origin':ok?o:'https://sauravhhh.com','Access-Control-Allow-Methods':'GET,POST,PATCH,DELETE,OPTIONS','Access-Control-Allow-Headers':'Content-Type,x-admin-key','Vary':'Origin'}}
 const json=(req,o,s=200)=>new Response(JSON.stringify(o),{status:s,headers:{'Content-Type':'application/json',...cors(req)}});
 function statusOf(t){const m=(Date.now()-t)/60000;return m<1?0:m<3?1:m<6?2:3}
+// Delivery partner pool — auto-assigned (least busy first) when an order goes Out for delivery.
+const RIDERS=[
+ {id:'rahul',name:'Rahul Das',vehicle:'Bike',rating:4.8},
+ {id:'bikash',name:'Bikash Kalita',vehicle:'Scooter',rating:4.7},
+ {id:'dipak',name:'Dipak Bora',vehicle:'Bike',rating:4.9},
+ {id:'sanjay',name:'Sanjay Nath',vehicle:'Scooter',rating:4.6}];
+const guyOf=r=>r&&r.delivery_guy_id?{id:r.delivery_guy_id,name:r.delivery_guy_name,vehicle:r.delivery_guy_vehicle,rating:r.delivery_guy_rating}:null;
+async function assignDeliveryGuy(env,orderId){
+ const cur=await env.DB.prepare('SELECT delivery_guy_id,delivery_guy_name,delivery_guy_vehicle,delivery_guy_rating FROM orders WHERE id=?').bind(orderId).first();
+ if(!cur)return null;
+ if(cur.delivery_guy_id)return guyOf(cur);
+ const busy=(await env.DB.prepare("SELECT delivery_guy_id,COUNT(*) c FROM orders WHERE status=2 AND delivery_guy_id IS NOT NULL GROUP BY delivery_guy_id").all()).results;
+ const load=Object.fromEntries(busy.map(x=>[x.delivery_guy_id,x.c]));
+ const seed=[...orderId].reduce((a,c)=>a+c.charCodeAt(0),0);
+ const guy=[...RIDERS].sort((a,b)=>((load[a.id]||0)-(load[b.id]||0))||(((seed+RIDERS.indexOf(a))%RIDERS.length)-((seed+RIDERS.indexOf(b))%RIDERS.length)))[0];
+ await env.DB.prepare('UPDATE orders SET delivery_guy_id=?,delivery_guy_name=?,delivery_guy_vehicle=?,delivery_guy_rating=? WHERE id=? AND delivery_guy_id IS NULL')
+  .bind(guy.id,guy.name,guy.vehicle,guy.rating,orderId).run();
+ const after=await env.DB.prepare('SELECT delivery_guy_id,delivery_guy_name,delivery_guy_vehicle,delivery_guy_rating FROM orders WHERE id=?').bind(orderId).first();
+ return guyOf(after)||guy;
+}
+async function ensureDeliveryGuy(env,r){
+ const st=(r.status===null||r.status===undefined)?statusOf(r.placed_at):r.status;
+ if(st>=2&&!r.delivery_guy_id){const g=await assignDeliveryGuy(env,r.id);
+  if(g){r.delivery_guy_id=g.id;r.delivery_guy_name=g.name;r.delivery_guy_vehicle=g.vehicle;r.delivery_guy_rating=g.rating}}
+ return r;
+}
 async function init(env){
  await env.DB.batch([
   env.DB.prepare(`CREATE TABLE IF NOT EXISTS restaurants(id TEXT PRIMARY KEY,name TEXT,cuisine TEXT,area TEXT,rating REAL,ratings INTEGER,time INTEGER,dist REAL,cost INTEGER,offer TEXT,emo TEXT,color TEXT,veg INTEGER)`),
   env.DB.prepare(`CREATE TABLE IF NOT EXISTS menu_items(id TEXT PRIMARY KEY,restaurant_id TEXT,name TEXT,cat TEXT,price INTEGER,desc TEXT,emo TEXT,veg INTEGER,bestseller INTEGER,rating REAL)`),
   env.DB.prepare(`CREATE TABLE IF NOT EXISTS orders(id TEXT PRIMARY KEY,items TEXT,name TEXT,phone TEXT,addr TEXT,pay TEXT,total INTEGER,placed_at INTEGER)`)]);
- for(const c of ['restaurant_id TEXT','status INTEGER','promo TEXT','discount INTEGER DEFAULT 0','delivery INTEGER DEFAULT 0','subtotal INTEGER DEFAULT 0','stars INTEGER','review TEXT'])
+ for(const c of ['restaurant_id TEXT','status INTEGER','promo TEXT','discount INTEGER DEFAULT 0','delivery INTEGER DEFAULT 0','subtotal INTEGER DEFAULT 0','stars INTEGER','review TEXT','delivery_guy_id TEXT','delivery_guy_name TEXT','delivery_guy_vehicle TEXT','delivery_guy_rating REAL'])
   try{await env.DB.prepare(`ALTER TABLE orders ADD COLUMN ${c}`).run()}catch(e){}
  for(const [t,c] of [['restaurants','open INTEGER DEFAULT 1'],['menu_items','available INTEGER DEFAULT 1']])
   try{await env.DB.prepare(`ALTER TABLE ${t} ADD COLUMN ${c}`).run()}catch(e){}
@@ -40,18 +66,25 @@ async function notifyEmail(env,o,rest,lines){
 }
 const pubOrder=r=>({id:r.id,restaurant_id:r.restaurant_id,items:JSON.parse(r.items),name:r.name,pay:r.pay,
  subtotal:r.subtotal,discount:r.discount,delivery:r.delivery,promo:r.promo,total:r.total,placedAt:r.placed_at,
- status:(r.status===null||r.status===undefined)?statusOf(r.placed_at):r.status,stars:r.stars,review:r.review});
+ status:(r.status===null||r.status===undefined)?statusOf(r.placed_at):r.status,stars:r.stars,review:r.review,
+ delivery_guy:guyOf(r)});
 
 const isAdmin=(req,env)=>!env.ADMIN_KEY||req.headers.get('x-admin-key')===env.ADMIN_KEY;
 const slug=v=>String(v||'').toLowerCase().replace(/[^a-z0-9]+/g,'').slice(0,40)||('id'+Date.now().toString(36));
 const num=(v,d=0)=>{const n=parseFloat(v);return isNaN(n)?d:n};
 const adminOrder=r=>({...pubOrder(r),phone:r.phone,addr:r.addr,restaurant_name:r.restaurant_name});
+const routeOf=r=>{const parts=String(r.addr||'').split(',').map(s=>s.trim()).filter(Boolean);
+ if(parts.length>2&&/^india$/i.test(parts[parts.length-1]))parts.pop();
+ return {from:r.restaurant_name||'',from_area:r.restaurant_area||'',
+  to:parts.slice(-2).join(', ')||'Your address',
+  distance_km:(r.restaurant_dist===undefined?null:r.restaurant_dist),
+  eta_min:(r.restaurant_time===undefined?null:r.restaurant_time)}};
 export default{async fetch(req,env){
  if(req.method==='OPTIONS')return new Response(null,{headers:cors(req)});
  const u=new URL(req.url),p=u.pathname;
  try{
   await init(env);
-  if(p==='/health')return json(req,{ok:true,service:'khaam-api',email:env.RESEND_API_KEY?'configured':'no-key',version:3,admin:true});
+  if(p==='/health')return json(req,{ok:true,service:'jaika-api',email:env.RESEND_API_KEY?'configured':'no-key',version:4,admin:true,riders:RIDERS.length});
   if(p==='/offers')return json(req,{offers:OFFERS});
   if(p==='/restaurants'&&req.method==='GET'){
    const q=(u.searchParams.get('q')||'').toLowerCase(),veg=u.searchParams.get('veg')==='1',
@@ -90,7 +123,7 @@ export default{async fetch(req,env){
     if(q){items[k]=q;sub+=byId[k].price*q;lines.push(`${byId[k].name} x ${q} = Rs.${byId[k].price*q}`)}}
    if(!sub)return json(req,{error:'empty cart'},400);
    let discount=0,delivery=sub>=299?0:30,promo=null;
-   let code=String(b.promo||'').trim().toUpperCase();if(code==='KHAAM50')code='JAIKA50';
+   const code=String(b.promo||'').trim().toUpperCase();
    if(code){const o=OFFERS.find(x=>x.code===code);
     if(!o)return json(req,{error:'invalid promo code'},400);
     if(sub<o.min)return json(req,{error:`${code} needs order above Rs.${o.min}`},400);
@@ -103,13 +136,15 @@ export default{async fetch(req,env){
     .bind(id,JSON.stringify(items),name,phone,addr,pay,total,placedAt,rid,promo,discount,delivery,sub).run();
    const order={id,restaurant_id:rid,items,name,phone,addr,pay,subtotal:sub,discount,delivery,promo,total,placedAt,status:0};
    const email=await notifyEmail(env,order,rest,lines.join('\n'));
-   return json(req,{...order,restaurant_name:rest.name,email},201);
+   const route=routeOf({addr,restaurant_name:rest.name,restaurant_area:rest.area,restaurant_dist:rest.dist,restaurant_time:rest.time});
+   return json(req,{...order,restaurant_name:rest.name,route,delivery_guy:null,email},201);
   }
   m=p.match(/^\/orders\/((?:KH|JK)\d+)$/i);
   if(m&&req.method==='GET'){
-   const r=await env.DB.prepare('SELECT o.*,r.name restaurant_name FROM orders o LEFT JOIN restaurants r ON r.id=o.restaurant_id WHERE o.id=?').bind(m[1].toUpperCase()).first();
+   const r=await env.DB.prepare('SELECT o.*,r.name restaurant_name,r.area restaurant_area,r.dist restaurant_dist,r.time restaurant_time FROM orders o LEFT JOIN restaurants r ON r.id=o.restaurant_id WHERE o.id=?').bind(m[1].toUpperCase()).first();
    if(!r)return json(req,{error:'not found'},404);
-   return json(req,{...pubOrder(r),restaurant_name:r.restaurant_name});
+   await ensureDeliveryGuy(env,r);
+   return json(req,{...pubOrder(r),restaurant_name:r.restaurant_name,route:routeOf(r)});
   }
   m=p.match(/^\/orders\/((?:KH|JK)\d+)\/status$/i);
   if(m&&(req.method==='POST'||req.method==='PATCH')){
@@ -118,7 +153,8 @@ export default{async fetch(req,env){
    if(!(s>=0&&s<=3))return json(req,{error:'status must be 0-3'},400);
    const r=await env.DB.prepare('UPDATE orders SET status=? WHERE id=?').bind(s,m[1].toUpperCase()).run();
    if(!r.meta.changes)return json(req,{error:'not found'},404);
-   return json(req,{id:m[1].toUpperCase(),status:s});
+   const delivery_guy=s>=2?await assignDeliveryGuy(env,m[1].toUpperCase()):null;
+   return json(req,{id:m[1].toUpperCase(),status:s,delivery_guy});
   }
   m=p.match(/^\/orders\/((?:KH|JK)\d+)\/rate$/i);
   if(m&&req.method==='POST'){
@@ -146,6 +182,7 @@ export default{async fetch(req,env){
     if(st!==null&&st!==''){q+=' WHERE COALESCE(o.status,0)=?';binds.push(parseInt(st))}
     q+=' ORDER BY o.placed_at DESC LIMIT ?';binds.push(lim);
     const rows=(await env.DB.prepare(q).bind(...binds).all()).results;
+    for(const r of rows)await ensureDeliveryGuy(env,r);
     // resolve item names
     const menu=(await env.DB.prepare('SELECT id,name,price FROM menu_items').all()).results;
     const byId=Object.fromEntries(menu.map(x=>[x.id,x]));
@@ -160,7 +197,8 @@ export default{async fetch(req,env){
     if(!(st>=0&&st<=3))return json(req,{error:'status must be 0-3'},400);
     const r=await env.DB.prepare('UPDATE orders SET status=? WHERE id=?').bind(st,m[1].toUpperCase()).run();
     if(!r.meta.changes)return json(req,{error:'not found'},404);
-    return json(req,{id:m[1].toUpperCase(),status:st});
+    const delivery_guy=st>=2?await assignDeliveryGuy(env,m[1].toUpperCase()):null;
+    return json(req,{id:m[1].toUpperCase(),status:st,delivery_guy});
    }
    if(p==='/admin/restaurants'&&req.method==='GET'){
     const rows=(await env.DB.prepare('SELECT r.*,(SELECT COUNT(*) FROM menu_items m WHERE m.restaurant_id=r.id) menu_count FROM restaurants r ORDER BY r.name').all()).results;

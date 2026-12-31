@@ -63,6 +63,20 @@ form{display:grid;gap:12px}.field{display:grid;gap:6px}label{font-weight:700;fon
 .steps{margin-top:8px}.step{display:flex;gap:13px;padding:11px 0;opacity:.42}.step.done{opacity:1}
 .dot{width:26px;height:26px;border-radius:50%;background:#e3e3e3;display:grid;place-items:center;font-size:.8rem;font-weight:800;flex:none}
 .step.done .dot{background:var(--g);color:#fff}
+.guyCard{display:flex;gap:14px;align-items:center;margin:16px 0;padding:16px;border:2px solid #bfe6cf;border-radius:18px;background:#eefaf2}
+.guyAvatar{width:58px;height:58px;border-radius:50%;background:var(--g);color:#fff;display:grid;place-items:center;font-size:1.7rem;flex:none}
+.guyCard b{font-size:1.12rem}.guyCard .guySub{color:var(--mut);font-size:.92rem;margin-top:2px}
+.guyCard .guyLive{color:var(--g);font-weight:800;font-size:.9rem;margin-top:4px}
+.routeCard{margin:16px 0;padding:16px;border:1px solid var(--line);border-radius:18px;background:#fff}
+.routeCard h4{margin:0 0 12px;font-size:1rem}
+.routeEnds{display:flex;justify-content:space-between;gap:12px;font-size:.92rem}
+.routeEnds .to{text-align:right}.routeEnds b{display:block;font-size:.98rem}
+.routeEnds span{color:var(--mut)}
+.routeBar{position:relative;height:8px;border-radius:99px;background:#e7ece7;margin:26px 6px 10px}
+.routeFill{height:100%;border-radius:99px;background:var(--g);transition:width .6s}
+.routeBike{position:absolute;top:-22px;transform:translateX(-50%);font-size:1.35rem}
+.routeMeta{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.routeMeta span{background:#eef6f0;color:#14532d;border-radius:99px;padding:6px 11px;font-size:.86rem;font-weight:750}
 .stars{display:flex;gap:6px;margin:10px 0}.stars button{background:none;border:0;font-size:2rem;color:#d5d5d5;padding:0}.stars button.on{color:var(--gold)}
 .empty{color:var(--mut);padding:26px 0;text-align:center}
 footer{border-top:1px solid var(--line);margin-top:44px;padding:34px 0;color:var(--mut);font-size:.93rem}
@@ -133,16 +147,16 @@ section{margin:34px 0;padding-bottom:6px;border-bottom:1px solid #eef0ee}.panel{
 <div class="foot-links"><a href="#offers">Offers</a><a href="#track">Track Order</a><a href="#privacy">Privacy</a><a href="#terms">Terms</a><a href="#refund">Refund</a><a href="#delete">Delete Account</a></div>
 <p>© 2026 Jaika. Fresh food, ordered locally in Assam.</p></div></footer>
 <script>
-const API='https://khaam-api.saurabhh.workers.dev';
+const API='https://jaika-api.saurabhh.workers.dev';
 const FALLBACK={"restaurants": [{"id": "pakghar", "name": "Pakghar Assamese Kitchen", "cuisine": "Assamese, Thali", "area": "Christian Basti", "rating": 4.6, "ratings": 1240, "time": 28, "dist": 1.2, "cost": 350, "offer": "50% OFF up to \u20b9100", "emo": "\ud83c\udf5b", "color": "#0a7a45", "veg": 0}, {"id": "juti", "name": "Juti Home Kitchen", "cuisine": "Home Food, Assamese", "area": "Ganeshguri", "rating": 4.8, "ratings": 860, "time": 22, "dist": 0.8, "cost": 300, "offer": "Free delivery", "emo": "\ud83c\udfe0", "color": "#f2762e", "veg": 0}, {"id": "momoadda", "name": "Momo Adda", "cuisine": "Momos, Fast Food, Chinese", "area": "Zoo Road", "rating": 4.4, "ratings": 2100, "time": 18, "dist": 1.5, "cost": 250, "offer": "Buy 1 Get 1 Free", "emo": "\ud83e\udd5f", "color": "#d63a2f", "veg": 0}, {"id": "sattvik", "name": "Sattvik Pure Veg", "cuisine": "North Indian, Pure Veg", "area": "Paltan Bazaar", "rating": 4.5, "ratings": 1530, "time": 25, "dist": 2.1, "cost": 400, "offer": "30% OFF up to \u20b975", "emo": "\ud83e\udd57", "color": "#2e9e4f", "veg": 1}, {"id": "biryanihut", "name": "Biryani Hut", "cuisine": "Biryani, Mughlai, Rolls", "area": "Fancy Bazaar", "rating": 4.3, "ratings": 3200, "time": 32, "dist": 2.8, "cost": 450, "offer": "\u20b9100 OFF above \u20b9399", "emo": "\ud83c\udf57", "color": "#8a4b12", "veg": 0}, {"id": "mitha", "name": "Mitha Mukh Sweets & Chai", "cuisine": "Sweets, Snacks, Tea", "area": "Ulubari", "rating": 4.7, "ratings": 640, "time": 15, "dist": 0.6, "cost": 200, "offer": "Free delivery", "emo": "\ud83c\udf6e", "color": "#c2185b", "veg": 1}], "menu": [{"id": "thali", "restaurant_id": "pakghar", "name": "Assamese Veg Thali", "cat": "Thali", "price": 149, "desc": "Rice, dal, sabzi, pitika, pickle and papad.", "emo": "\ud83c\udf5b", "veg": 1, "bestseller": 1, "rating": 4.7}, {"id": "chicken", "restaurant_id": "pakghar", "name": "Chicken Curry Meal", "cat": "Thali", "price": 219, "desc": "Home-style chicken curry with steamed rice.", "emo": "\ud83c\udf57", "veg": 0, "bestseller": 1, "rating": 4.6}, {"id": "fish", "restaurant_id": "pakghar", "name": "Masor Tenga Meal", "cat": "Thali", "price": 249, "desc": "Tangy Assamese fish curry with rice.", "emo": "\ud83d\udc1f", "veg": 0, "bestseller": 0, "rating": 4.5}, {"id": "duck", "restaurant_id": "pakghar", "name": "Duck Curry with Rice", "cat": "Special", "price": 349, "desc": "Slow-cooked duck, Assamese spices.", "emo": "\ud83e\udd86", "veg": 0, "bestseller": 0, "rating": 4.8}, {"id": "khar", "restaurant_id": "juti", "name": "Khar Thali", "cat": "Thali", "price": 129, "desc": "Traditional khar, dal, sabzi and rice.", "emo": "\ud83c\udf5a", "veg": 1, "bestseller": 1, "rating": 4.8}, {"id": "pork", "restaurant_id": "juti", "name": "Pork with Lai Xaak", "cat": "Special", "price": 279, "desc": "Smoked pork with mustard greens.", "emo": "\ud83c\udf56", "veg": 0, "bestseller": 1, "rating": 4.7}, {"id": "aloopitika", "restaurant_id": "juti", "name": "Aloo Pitika Meal", "cat": "Thali", "price": 119, "desc": "Mashed potato pitika, dal and rice.", "emo": "\ud83e\udd54", "veg": 1, "bestseller": 0, "rating": 4.6}, {"id": "pitha", "restaurant_id": "juti", "name": "Pitha Platter", "cat": "Snacks & Sweets", "price": 89, "desc": "Traditional Assamese pitha, fresh made.", "emo": "\ud83c\udf58", "veg": 1, "bestseller": 0, "rating": 4.5}, {"id": "momo", "restaurant_id": "momoadda", "name": "Chicken Momos (8 pc)", "cat": "Momos", "price": 129, "desc": "Steamed momos with spicy chutney.", "emo": "\ud83e\udd5f", "veg": 0, "bestseller": 1, "rating": 4.6}, {"id": "vegmomo", "restaurant_id": "momoadda", "name": "Veg Momos (8 pc)", "cat": "Momos", "price": 99, "desc": "Cabbage-carrot momos, spicy chutney.", "emo": "\ud83e\udd5f", "veg": 1, "bestseller": 0, "rating": 4.3}, {"id": "chow", "restaurant_id": "momoadda", "name": "Veg Chowmein", "cat": "Chinese", "price": 99, "desc": "Wok-tossed noodles with fresh vegetables.", "emo": "\ud83c\udf5c", "veg": 1, "bestseller": 1, "rating": 4.4}, {"id": "hakka", "restaurant_id": "momoadda", "name": "Chicken Hakka Noodles", "cat": "Chinese", "price": 149, "desc": "Smoky wok noodles, chicken strips.", "emo": "\ud83c\udf5d", "veg": 0, "bestseller": 0, "rating": 4.5}, {"id": "paneer", "restaurant_id": "sattvik", "name": "Paneer Butter Masala", "cat": "Main Course", "price": 199, "desc": "Creamy tomato gravy, soft paneer.", "emo": "\ud83e\uddc0", "veg": 1, "bestseller": 1, "rating": 4.6}, {"id": "dalmakhani", "restaurant_id": "sattvik", "name": "Dal Makhani + Naan", "cat": "Main Course", "price": 179, "desc": "Black dal simmered overnight, butter naan.", "emo": "\ud83e\uded3", "veg": 1, "bestseller": 0, "rating": 4.5}, {"id": "vegbiryani", "restaurant_id": "sattvik", "name": "Veg Dum Biryani", "cat": "Biryani", "price": 169, "desc": "Layered basmati, raita and mirchi salan.", "emo": "\ud83c\udf5a", "veg": 1, "bestseller": 1, "rating": 4.4}, {"id": "chole", "restaurant_id": "sattvik", "name": "Chole Bhature", "cat": "Snacks", "price": 129, "desc": "Amritsari chole, fluffy bhature.", "emo": "\ud83c\udf5b", "veg": 1, "bestseller": 0, "rating": 4.5}, {"id": "chbiryani", "restaurant_id": "biryanihut", "name": "Chicken Dum Biryani", "cat": "Biryani", "price": 229, "desc": "Seeraga samba rice, mirchi salan, raita.", "emo": "\ud83c\udf57", "veg": 0, "bestseller": 1, "rating": 4.6}, {"id": "mutbiryani", "restaurant_id": "biryanihut", "name": "Mutton Biryani", "cat": "Biryani", "price": 329, "desc": "Tender mutton layered with basmati.", "emo": "\ud83c\udf56", "veg": 0, "bestseller": 1, "rating": 4.7}, {"id": "roll", "restaurant_id": "biryanihut", "name": "Egg Roll", "cat": "Rolls", "price": 79, "desc": "Flaky paratha, egg, onion and sauce.", "emo": "\ud83c\udf2f", "veg": 0, "bestseller": 0, "rating": 4.3}, {"id": "chroll", "restaurant_id": "biryanihut", "name": "Chicken Kathi Roll", "cat": "Rolls", "price": 139, "desc": "Charred chicken, mint mayo, paratha.", "emo": "\ud83c\udf2f", "veg": 0, "bestseller": 0, "rating": 4.5}, {"id": "doi", "restaurant_id": "mitha", "name": "Mishti Doi", "cat": "Sweets", "price": 69, "desc": "Sweet curd cup, chilled.", "emo": "\ud83c\udf6e", "veg": 1, "bestseller": 1, "rating": 4.7}, {"id": "chai", "restaurant_id": "mitha", "name": "Masala Chai", "cat": "Tea", "price": 39, "desc": "Strong spiced tea, 200 ml.", "emo": "\u2615", "veg": 1, "bestseller": 1, "rating": 4.6}, {"id": "rosogolla", "restaurant_id": "mitha", "name": "Rosogolla (4 pc)", "cat": "Sweets", "price": 89, "desc": "Soft spongy rosogolla.", "emo": "\ud83c\udf61", "veg": 1, "bestseller": 0, "rating": 4.5}, {"id": "singara", "restaurant_id": "mitha", "name": "Singara (2 pc)", "cat": "Snacks", "price": 49, "desc": "Crisp potato singara with chutney.", "emo": "\ud83e\udd5f", "veg": 1, "bestseller": 0, "rating": 4.4}]};
 const OFFERS=[{code:'JAIKA50',title:'50% OFF up to ₹100',desc:'On orders above ₹199',type:'percent',value:50,cap:100,min:199},
 {code:'FREEDEL',title:'Free delivery',desc:'On orders above ₹149',type:'freedel',value:0,cap:30,min:149},
 {code:'FIRST100',title:'₹100 OFF',desc:'On orders above ₹399',type:'flat',value:100,cap:100,min:399}];
 const $=id=>document.getElementById(id),inr=n=>'₹'+n,esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 let RESTS=FALLBACK.restaurants,MENUS={};FALLBACK.menu.forEach(m=>{(MENUS[m.restaurant_id]=MENUS[m.restaurant_id]||[]).push(m)});
-let cart={rest:null,items:{}};try{cart=JSON.parse(localStorage.getItem('khaam_cart2')||'{"rest":null,"items":{}}')}catch(e){}
+let cart={rest:null,items:{}};try{cart=JSON.parse(localStorage.getItem('jaika_cart')||'{"rest":null,"items":{}}')}catch(e){}
 let promo=null,curRest=null,menuCat='All',filters={rating:false,veg:false,fast:false,offer:false},catFilter='All';
-function saveCart(){try{localStorage.setItem('khaam_cart2',JSON.stringify(cart))}catch(e){}}
+function saveCart(){try{localStorage.setItem('jaika_cart',JSON.stringify(cart))}catch(e){}}
 function dishById(id){for(const r in MENUS){const d=MENUS[r].find(m=>m.id===id);if(d)return d}return null}
 function cartCount(){return Object.values(cart.items).reduce((a,b)=>a+b,0)}
 function subtotal(){return Object.entries(cart.items).reduce((a,[id,q])=>{const d=dishById(id);return a+(d?d.price*q:0)},0)}
@@ -232,24 +246,48 @@ $('checkoutForm').addEventListener('submit',async e=>{e.preventDefault();
   body:JSON.stringify({restaurantId:cart.rest,items:cart.items,promo:promo?promo.code:'',name,phone,addr,pay:$('cpay').value})});
   if(r.ok)order=await r.json();else{const er=await r.json().catch(()=>({}));alert(er.error||'Order failed');$('placeBtn').disabled=false;$('placeBtn').textContent='Place Order';return}}catch(err){}
  $('placeBtn').disabled=false;$('placeBtn').textContent='Place Order';
- let orders=[];try{orders=JSON.parse(localStorage.getItem('khaam_orders')||'[]')}catch(err){}
- orders.unshift(order);try{localStorage.setItem('khaam_orders',JSON.stringify(orders))}catch(err){}
+ let orders=[];try{orders=JSON.parse(localStorage.getItem('jaika_orders')||'[]')}catch(err){}
+ orders.unshift(order);try{localStorage.setItem('jaika_orders',JSON.stringify(orders))}catch(err){}
  cart={rest:null,items:{}};promo=null;$('promo').value='';$('promoMsg').textContent='';saveCart();renderCart();if(curRest)renderMenu();renderRests();
  const box=$('orderOk');box.style.display='block';
  box.innerHTML='✅ Order placed'+(order.restaurant_name?' from <b>'+esc(order.restaurant_name)+'</b>':'')+'! ID <b>'+order.id+'</b> · '+inr(order.total)+' ('+order.pay+')';
  $('tid').value=order.id;renderTrack(order);box.scrollIntoView({behavior:'smooth'})});
 function statusIndex(o){if(typeof o.status==='number')return o.status;const m=(Date.now()-o.placedAt)/60000;return m<1?0:m<3?1:m<6?2:3}
+let trackTimer=null,trackId=null;
 function renderTrack(o){const steps=['Order placed','Preparing in kitchen','Out for delivery','Delivered'],idx=statusIndex(o);
+ const g=o.delivery_guy;
+ const guyHtml=idx>=2?(g?'<div class="guyCard"><div class="guyAvatar">🛵</div><div><b>'+esc(g.name)+'</b>'+
+  '<div class="guySub">Your delivery partner · '+esc(g.vehicle||'Bike')+(g.rating?' · ★ '+g.rating:'')+'</div>'+
+  '<div class="guyLive">'+(idx===2?'🟢 On the way with your order':'✅ Delivered your order')+'</div></div></div>'
+  :'<div class="guyCard"><div class="guyAvatar">🛵</div><div><b>Assigning your delivery partner…</b>'+
+  '<div class="guySub">Your order is out for delivery.</div></div></div>'):'';
+ const rt=o.route,prog=[12,38,72,100][idx];
+ const routeHtml=rt?'<div class="routeCard"><h4>🗺️ Delivery route</h4>'+
+  '<div class="routeEnds"><div>🏪<b>'+esc(rt.from||o.restaurant_name||'Restaurant')+'</b><span>'+esc(rt.from_area||'')+'</span></div>'+
+  '<div class="to">🏠<b>'+esc(rt.to||'Your address')+'</b><span>Delivery address</span></div></div>'+
+  '<div class="routeBar"><div class="routeFill" style="width:'+prog+'%"></div>'+
+  '<div class="routeBike" style="left:'+prog+'%">🛵</div></div>'+
+  '<div class="routeMeta">'+
+  (rt.distance_km!=null?'<span>📍 '+rt.distance_km+' km</span>':'')+
+  (rt.eta_min!=null?'<span>⏱️ Est. '+rt.eta_min+' min</span>':'')+
+  '<span>'+steps[idx]+'</span></div></div>':'';
  $('trackResult').innerHTML='<div class="steps">'+steps.map((t,i)=>'<div class="step'+(i<=idx?' done':'')+'"><span class="dot">'+(i<=idx?'✓':i+1)+'</span><div><b>'+t+'</b>'+(i===idx&&idx<3?'<div style="color:var(--mut);font-size:.9rem">In progress…</div>':'')+'</div></div>').join('')+'</div>'+
+ guyHtml+routeHtml+
  '<p style="color:var(--mut)">'+o.id+(o.restaurant_name?' · '+esc(o.restaurant_name):'')+' · '+inr(o.total)+' · '+o.pay+'</p>'+
  '<div style="margin-top:14px"><b>Rate your order</b><div class="stars" id="stars">'+[1,2,3,4,5].map(n=>'<button data-star="'+n+'" class="'+(o.stars>=n?'on':'')+'">★</button>').join('')+'</div><p id="rateMsg" style="color:var(--mut);font-size:.9rem">'+(o.stars?'You rated '+o.stars+' ★':'')+'</p></div>';
  document.querySelectorAll('[data-star]').forEach(b=>b.onclick=async()=>{const stars=+b.dataset.star;
   document.querySelectorAll('[data-star]').forEach(x=>x.classList.toggle('on',+x.dataset.star<=stars));
   try{await fetch(API+'/orders/'+o.id+'/rate',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({stars})})}catch(e){}
-  $('rateMsg').textContent='Thanks! You rated '+stars+' ★'})}
+  $('rateMsg').textContent='Thanks! You rated '+stars+' ★'});
+ // Live refresh while the order is moving, so Out for delivery + delivery partner appear without reloading.
+ if(idx<3&&trackId!==o.id){trackId=o.id;clearInterval(trackTimer);
+  trackTimer=setInterval(async()=>{try{const r=await fetch(API+'/orders/'+encodeURIComponent(trackId));
+   if(r.ok){const fresh=await r.json();renderTrack(fresh);
+    if(statusIndex(fresh)>=3){clearInterval(trackTimer);trackId=null}}}catch(e){}},10000)}
+ if(idx>=3){clearInterval(trackTimer);trackId=null}}
 $('trackForm').addEventListener('submit',async e=>{e.preventDefault();const id=$('tid').value.trim().toUpperCase();let o=null;
  try{const r=await fetch(API+'/orders/'+encodeURIComponent(id));if(r.ok)o=await r.json()}catch(err){}
- if(!o){try{o=JSON.parse(localStorage.getItem('khaam_orders')||'[]').find(x=>x.id===id)}catch(err){}}
+ if(!o){try{o=JSON.parse(localStorage.getItem('jaika_orders')||'[]').find(x=>x.id===id)}catch(err){}}
  showErr('e-track',!o);if(o)renderTrack(o);else $('trackResult').innerHTML=''});
 $('backBtn').onclick=()=>{curRest=null;$('restView').style.display='none';$('homeView').style.display='block';renderRests()};
 $('brandHome').onclick=e=>{e.preventDefault();$('backBtn').onclick();window.scrollTo({top:0,behavior:'smooth'})};
@@ -258,7 +296,7 @@ $('sortSel').onchange=renderRests;
 document.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{filters[b.dataset.f]=!filters[b.dataset.f];b.classList.toggle('on',filters[b.dataset.f]);renderRests()});
 $('cartbarBtn').onclick=()=>$('cartPanel').scrollIntoView({behavior:'smooth'});
 renderOffers();renderCart();loadData();
-try{const last=JSON.parse(localStorage.getItem('khaam_orders')||'[]')[0];if(last){$('tid').value=last.id;renderTrack(last)}}catch(e){}
+try{const last=JSON.parse(localStorage.getItem('jaika_orders')||'[]')[0];if(last){$('tid').value=last.id;renderTrack(last)}}catch(e){}
 if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 </script><nav class="tabbar"><button data-tab="home" class="on">Home</button><button data-tab="restaurants">Restaurants</button><button data-tab="cart">Cart</button><button data-tab="orders">Orders</button></nav>
 <style>.tabbar{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid #e5e7e5;display:flex;z-index:50}.tabbar button{flex:1;padding:14px 4px;background:none;border:0;font-weight:700;color:#555}.tabbar button.on{color:#0a7a45}body{padding-bottom:64px}</style>

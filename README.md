@@ -2,6 +2,6 @@
 
 Jaika - Order Food Online in Assam.
 
-Live: https://sauravhhh.com/Jaika/
-Admin: https://sauravhhh.com/Jaika/admin/
-Backend: Cloudflare Worker khaam-api + D1 (worker.js)
+Live: https://jaika-steel.vercel.app/
+Admin: https://jaika-steel.vercel.app/admin/
+Backend: Cloudflare Worker jaika-api + D1 (worker.js)

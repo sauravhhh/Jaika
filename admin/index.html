@@ -22,6 +22,20 @@ button.danger{background:#fde8e8;color:#b3261e}button.small{padding:7px 10px;fon
 .pill.closed{background:#fde8e8;color:#b3261e}
 .items{margin:8px 0;padding-left:18px}.total{font-weight:800;font-size:17px}
 .statusBtns{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.statusBox{margin-top:14px;padding:12px;border:1px solid #d7e4d9;border-radius:14px;background:#f4faf5}
+.statusBox .statusTitle{font-weight:800;font-size:15px;margin-bottom:4px}
+.statusBox .statusNow{color:#556;font-size:13px;margin-bottom:10px}
+.statusGrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+@media(min-width:700px){.statusGrid{grid-template-columns:repeat(4,1fr)}}
+.statusGrid button{min-height:52px;border-radius:12px;background:#fff;border:2px solid #cfdccf;font-size:15px;padding:10px 6px}
+.statusGrid button.on{background:#0a7a45;border-color:#0a7a45;color:#fff}
+.statusGrid button.deliveredBtn{border-color:#0a7a45;color:#0a7a45}
+.statusGrid button.deliveredBtn.on{background:#0a7a45;color:#fff}
+.statusGrid button:disabled{opacity:.55;cursor:wait}
+button.markDelivered{width:100%;min-height:54px;margin-top:10px;border-radius:12px;background:#0a7a45;color:#fff;font-size:17px;font-weight:800}
+button.markDelivered:disabled{opacity:.55;cursor:wait}
+.deliveredDone{margin-top:10px;padding:13px;border-radius:12px;background:#0a7a45;color:#fff;text-align:center;font-size:17px;font-weight:800}
+.billBtns{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
 input,select,textarea{width:100%;padding:11px;border:1px solid #ccd6cd;border-radius:10px;font:inherit;margin:4px 0 10px;background:#fff}
 label{font-size:13px;font-weight:600}.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 @media(max-width:560px){.grid{grid-template-columns:1fr}}
@@ -128,23 +142,24 @@ button.downloadBtn{background:#0a7a45;color:#fff}
 </div>
 <div id="billPrint" aria-hidden="true"></div>
 <script>
-const API='https://khaam-api.saurabhh.workers.dev';
+const API='https://jaika-api.saurabhh.workers.dev';
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let statusFilter='',knownIds=new Set(),firstLoad=true,restaurants=[],menuItems=[],ordersById={};
-$('adminKey').value=localStorage.getItem('khaamAdminKey')||'';
-function headers(){const k=localStorage.getItem('khaamAdminKey');return k?{'Content-Type':'application/json','x-admin-key':k}:{'Content-Type':'application/json'}}
+$('adminKey').value=localStorage.getItem('jaikaAdminKey')||'';
+function headers(){const k=localStorage.getItem('jaikaAdminKey');return k?{'Content-Type':'application/json','x-admin-key':k}:{'Content-Type':'application/json'}}
 async function api(path,opts={}){const r=await fetch(API+path,{...opts,headers:{...headers(),...(opts.headers||{})}});
  const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||('Error '+r.status));return d}
 function showMsg(t,cls=''){const m=$('msg');m.textContent=t;m.className='msg '+cls;m.classList.remove('hidden');
  setTimeout(()=>m.classList.add('hidden'),5000)}
-function saveKey(){localStorage.setItem('khaamAdminKey',$('adminKey').value.trim());showMsg('Admin key saved on this device.','ok');refreshAll()}
+function saveKey(){localStorage.setItem('jaikaAdminKey',$('adminKey').value.trim());showMsg('Admin key saved on this device.','ok');refreshAll()}
 function showTab(t){for(const x of['orders','rests','menu']){
  $('sec'+x[0].toUpperCase()+x.slice(1)).classList.toggle('hidden',x!==t);
  $('tab'+x[0].toUpperCase()+x.slice(1)).classList.toggle('on',x===t)}
  if(t==='rests')loadRests();if(t==='menu'){loadRests().then(loadMenu)}}
 function filterStatus(btn,st){statusFilter=st;document.querySelectorAll('#statusFilter button').forEach(b=>b.classList.toggle('on',b===btn));loadOrders()}
 const STATUS=['Placed','Preparing','Out for delivery','Delivered'];
+const STATUS_ICON=['🧾','👨‍🍳','🛵','✅'];
 async function loadStats(){try{const d=await api('/admin/stats');
  $('sOrders').textContent=d.todayOrders;$('sRevenue').textContent='₹'+d.todayRevenue;
  $('sLive').textContent=d.liveOrders;$('sRest').textContent=d.restaurants+' / '+d.menuItems;
@@ -166,7 +181,13 @@ async function loadOrders(){try{
    <div style="margin-top:8px"><b>${esc(o.name)}</b> · <a href="tel:${esc(o.phone)}">${esc(o.phone)}</a>
    <div class="muted">${esc(o.addr)}</div></div>
    ${o.stars?`<div class="muted">Customer rating: ${'★'.repeat(o.stars)} ${esc(o.review||'')}</div>`:''}
-   <div class="statusBtns">${STATUS.map((s,i)=>`<button class="small ${o.status===i?'on':''}" onclick="setStatus('${o.id}',${i})">${s}</button>`).join('')}
+   <div class="statusBox">
+    <div class="statusTitle">Set order status</div>
+    <div class="statusNow">Current status: <b>${STATUS[o.status]||o.status}</b> — tap a status below to change it.${o.delivery_guy?`<br>🛵 Delivery partner (auto-assigned): <b>${esc(o.delivery_guy.name)}</b> · ${esc(o.delivery_guy.vehicle||'Bike')} · ★ ${o.delivery_guy.rating||''}`:''}</div>
+    <div class="statusGrid">${STATUS.map((s,i)=>`<button class="${o.status===i?'on':''} ${i===3?'deliveredBtn':''}" aria-pressed="${o.status===i}" onclick="setStatus(this,'${o.id}',${i})">${STATUS_ICON[i]} ${s}${o.status===i?' ✓':''}</button>`).join('')}</div>
+    ${o.status===3?'<div class="deliveredDone">✅ Delivered</div>':`<button class="markDelivered" onclick="setStatus(this,'${o.id}',3)">✅ Mark as Delivered</button>`}
+   </div>
+   <div class="billBtns">
    <button class="small printBtn" onclick="printBill('${o.id}')">🖨 Print bill</button>
    <button class="small downloadBtn" onclick="downloadBill('${o.id}')">⬇ Download bill</button></div></div>`}).join('')
   :'<div class="card">No orders yet.</div>';
@@ -174,15 +195,19 @@ async function loadOrders(){try{
  knownIds=new Set(d.orders.map(o=>o.id));firstLoad=false;
  $('liveText').textContent='Live · updated '+new Date().toLocaleTimeString('en-IN');
  }catch(e){$('orders').innerHTML='<div class="card">Could not load orders: '+esc(e.message)+'</div>'}}
-async function setStatus(id,st){try{await api('/admin/orders/'+id+'/status',{method:'POST',body:JSON.stringify({status:st})});
- showMsg(id+' → '+STATUS[st],'ok');loadOrders();loadStats()}catch(e){showMsg(e.message,'err')}}
+async function setStatus(btn,id,st){const box=btn.closest('.statusBox');
+ if(box)box.querySelectorAll('button').forEach(b=>b.disabled=true);
+ try{const d=await api('/admin/orders/'+id+'/status',{method:'POST',body:JSON.stringify({status:st})});
+ showMsg(id+' → '+STATUS[st]+(d.delivery_guy?' · Delivery partner: '+d.delivery_guy.name:''),'ok');
+ await loadOrders();loadStats()}catch(e){showMsg(e.message,'err');
+ if(box)box.querySelectorAll('button').forEach(b=>b.disabled=false)}}
 function printBill(id){const o=ordersById[id];if(!o){showMsg('Order not loaded yet.','err');return}
  const when=new Date(o.placedAt).toLocaleString('en-IN',{timeZone:'Asia/Kolkata',day:'2-digit',month:'short',year:'numeric',hour:'numeric',minute:'2-digit'});
  const rows=(o.itemLines||[]).map(i=>`<tr><td>${esc(i.name)}<br><span class="small">${i.qty} x Rs.${i.price}</span></td><td class="r">Rs.${i.price*i.qty}</td></tr>`).join('');
  $('billPrint').innerHTML=`
   <div class="c"><div class="brand">JAIKA</div>
   <div class="rest">${esc(o.restaurant_name||o.restaurant_id||'')}</div>
-  <div class="small">sauravhhh.com/Jaika</div></div>
+  <div class="small">jaika-steel.vercel.app</div></div>
   <div class="dash"></div>
   <table>
    <tr><td>Order</td><td class="r"><b>${esc(o.id)}</b></td></tr>
@@ -209,7 +234,7 @@ function downloadBill(id){const o=ordersById[id];if(!o){showMsg('Order not loade
  const when=new Date(o.placedAt).toLocaleString('en-IN',{timeZone:'Asia/Kolkata',day:'2-digit',month:'short',year:'numeric',hour:'numeric',minute:'2-digit'});
  const L=[]; // [kind,left,right]
  const wrap=(t,n)=>{const w=String(t||'').split(/\s+/),out=[];let s='';for(const x of w){if((s+' '+x).trim().length>n){if(s)out.push(s);s=x}else s=(s+' '+x).trim()}if(s)out.push(s);return out.length?out:['']};
- L.push(['brand','JAIKA']);L.push(['center',o.restaurant_name||o.restaurant_id||'']);L.push(['small','sauravhhh.com/Jaika']);L.push(['dash']);
+ L.push(['brand','JAIKA']);L.push(['center',o.restaurant_name||o.restaurant_id||'']);L.push(['small','jaika-steel.vercel.app']);L.push(['dash']);
  L.push(['row','Order',o.id]);L.push(['row','Date',when]);L.push(['row','Status',STATUS[o.status]||o.status]);L.push(['row','Payment',o.pay||'']);L.push(['dash']);
  L.push(['bold',o.name||'']);L.push(['text',o.phone||'']);wrap(o.addr,38).forEach(s=>L.push(['text',s]));L.push(['dash']);
  L.push(['boldrow','Item','Amount']);
