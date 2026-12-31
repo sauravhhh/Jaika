@@ -2,9 +2,21 @@
 
 Jaika - Order Food Online in Assam.
 
-Live: https://jaika-steel.vercel.app/
-Admin: https://jaika-steel.vercel.app/admin/
-Backend: Cloudflare Worker jaika-api + D1 (worker.js)
+Live: https://jaikafood.vercel.app/ and https://sauravhhh.com/Jaika/
+Admin: https://jaikafood.vercel.app/admin/
+Backend: Cloudflare Worker jaika-api + D1 (worker.js), linked to Supabase
+
+## Supabase
+Project: https://kpozgjzqaynoexgisxen.supabase.co (publishable key in worker.js,
+public-safe; override with SUPABASE_URL / SUPABASE_PUBLISHABLE_KEY Worker variables).
+One-time setup: run `supabase-schema.sql` in Supabase Dashboard > SQL Editor.
+It creates restaurants/menu_items/orders with RLS (public read menu, insert-only
+orders) and seeds the 6 restaurants / 24 dishes. After that, jaika-api reads
+restaurants/menu from Supabase and mirrors new orders there; D1 remains the
+fallback and the source for auth/admin, so Jaika works even before the SQL runs.
+Check: https://jaika-api.saurabhh.workers.dev/health (`supabaseTables`,
+`database`). A publishable key cannot create tables, so the SQL step is required;
+never put the Supabase secret/service key in chat or code.
 
 ## Customer sign-in
 Email + password accounts (customers/sessions tables in D1, PBKDF2 password hashing).

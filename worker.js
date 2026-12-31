@@ -1,4 +1,7 @@
-// Jaika API — Cloudflare Worker + D1 (binding DB). Restaurants, menu, orders, status, ratings, offers.
+// Jaika API — Cloudflare Worker + D1 (binding DB) + Supabase (linked, see supabase-schema.sql).
+// Restaurants/menu read from Supabase when its tables exist and have rows; orders are
+// mirrored to Supabase best-effort. D1 remains the fallback/source for auth, admin and
+// everything else, so Jaika keeps working if Supabase is empty or unreachable.
 // Email via Resend if RESEND_API_KEY secret set. Status update: POST /orders/:id/status {status:0-3}
 // (if ADMIN_KEY secret set, requires header x-admin-key).
 const SEED={"restaurants": [{"id": "pakghar", "name": "Pakghar Assamese Kitchen", "cuisine": "Assamese, Thali", "area": "Christian Basti", "rating": 4.3, "ratings": 187, "time": 28, "dist": 1.2, "cost": 350, "offer": "50% OFF up to \u20b9100", "emo": "\ud83c\udf5b", "color": "#0a7a45", "veg": 0}, {"id": "juti", "name": "Juti Home Kitchen", "cuisine": "Home Food, Assamese", "area": "Ganeshguri", "rating": 4.6, "ratings": 93, "time": 22, "dist": 0.8, "cost": 300, "offer": "Free delivery", "emo": "\ud83c\udfe0", "color": "#f2762e", "veg": 0}, {"id": "momoadda", "name": "Momo Adda", "cuisine": "Momos, Fast Food, Chinese", "area": "Zoo Road", "rating": 4.1, "ratings": 412, "time": 18, "dist": 1.5, "cost": 250, "offer": "Buy 1 Get 1 Free", "emo": "\ud83e\udd5f", "color": "#d63a2f", "veg": 0}, {"id": "sattvik", "name": "Sattvik Pure Veg", "cuisine": "North Indian, Pure Veg", "area": "Paltan Bazaar", "rating": 4.4, "ratings": 268, "time": 25, "dist": 2.1, "cost": 400, "offer": "30% OFF up to \u20b975", "emo": "\ud83e\udd57", "color": "#2e9e4f", "veg": 1}, {"id": "biryanihut", "name": "Biryani Hut", "cuisine": "Biryani, Mughlai, Rolls", "area": "Fancy Bazaar", "rating": 3.9, "ratings": 537, "time": 32, "dist": 2.8, "cost": 450, "offer": "\u20b9100 OFF above \u20b9399", "emo": "\ud83c\udf57", "color": "#8a4b12", "veg": 0}, {"id": "mitha", "name": "Mitha Mukh Sweets & Chai", "cuisine": "Sweets, Snacks, Tea", "area": "Ulubari", "rating": 4.5, "ratings": 76, "time": 15, "dist": 0.6, "cost": 200, "offer": "Free delivery", "emo": "\ud83c\udf6e", "color": "#c2185b", "veg": 1}], "menu": [{"id": "thali", "restaurant_id": "pakghar", "name": "Assamese Veg Thali", "cat": "Thali", "price": 149, "desc": "Rice, dal, sabzi, pitika, pickle and papad.", "emo": "\ud83c\udf5b", "veg": 1, "bestseller": 1, "rating": 4.4}, {"id": "chicken", "restaurant_id": "pakghar", "name": "Chicken Curry Meal", "cat": "Thali", "price": 219, "desc": "Home-style chicken curry with steamed rice.", "emo": "\ud83c\udf57", "veg": 0, "bestseller": 1, "rating": 4.2}, {"id": "fish", "restaurant_id": "pakghar", "name": "Masor Tenga Meal", "cat": "Thali", "price": 249, "desc": "Tangy Assamese fish curry with rice.", "emo": "\ud83d\udc1f", "veg": 0, "bestseller": 0, "rating": 4.1}, {"id": "duck", "restaurant_id": "pakghar", "name": "Duck Curry with Rice", "cat": "Special", "price": 349, "desc": "Slow-cooked duck, Assamese spices.", "emo": "\ud83e\udd86", "veg": 0, "bestseller": 0, "rating": 4.6}, {"id": "khar", "restaurant_id": "juti", "name": "Khar Thali", "cat": "Thali", "price": 129, "desc": "Traditional khar, dal, sabzi and rice.", "emo": "\ud83c\udf5a", "veg": 1, "bestseller": 1, "rating": 4.7}, {"id": "pork", "restaurant_id": "juti", "name": "Pork with Lai Xaak", "cat": "Special", "price": 279, "desc": "Smoked pork with mustard greens.", "emo": "\ud83c\udf56", "veg": 0, "bestseller": 1, "rating": 4.5}, {"id": "aloopitika", "restaurant_id": "juti", "name": "Aloo Pitika Meal", "cat": "Thali", "price": 119, "desc": "Mashed potato pitika, dal and rice.", "emo": "\ud83e\udd54", "veg": 1, "bestseller": 0, "rating": 4.3}, {"id": "pitha", "restaurant_id": "juti", "name": "Pitha Platter", "cat": "Snacks & Sweets", "price": 89, "desc": "Traditional Assamese pitha, fresh made.", "emo": "\ud83c\udf58", "veg": 1, "bestseller": 0, "rating": 4.0}, {"id": "momo", "restaurant_id": "momoadda", "name": "Chicken Momos (8 pc)", "cat": "Momos", "price": 129, "desc": "Steamed momos with spicy chutney.", "emo": "\ud83e\udd5f", "veg": 0, "bestseller": 1, "rating": 4.4}, {"id": "vegmomo", "restaurant_id": "momoadda", "name": "Veg Momos (8 pc)", "cat": "Momos", "price": 99, "desc": "Cabbage-carrot momos, spicy chutney.", "emo": "\ud83e\udd5f", "veg": 1, "bestseller": 0, "rating": 3.9}, {"id": "chow", "restaurant_id": "momoadda", "name": "Veg Chowmein", "cat": "Chinese", "price": 99, "desc": "Wok-tossed noodles with fresh vegetables.", "emo": "\ud83c\udf5c", "veg": 1, "bestseller": 1, "rating": 4.1}, {"id": "hakka", "restaurant_id": "momoadda", "name": "Chicken Hakka Noodles", "cat": "Chinese", "price": 149, "desc": "Smoky wok noodles, chicken strips.", "emo": "\ud83c\udf5d", "veg": 0, "bestseller": 0, "rating": 4.2}, {"id": "paneer", "restaurant_id": "sattvik", "name": "Paneer Butter Masala", "cat": "Main Course", "price": 199, "desc": "Creamy tomato gravy, soft paneer.", "emo": "\ud83e\uddc0", "veg": 1, "bestseller": 1, "rating": 4.5}, {"id": "dalmakhani", "restaurant_id": "sattvik", "name": "Dal Makhani + Naan", "cat": "Main Course", "price": 179, "desc": "Black dal simmered overnight, butter naan.", "emo": "\ud83e\uded3", "veg": 1, "bestseller": 0, "rating": 4.3}, {"id": "vegbiryani", "restaurant_id": "sattvik", "name": "Veg Dum Biryani", "cat": "Biryani", "price": 169, "desc": "Layered basmati, raita and mirchi salan.", "emo": "\ud83c\udf5a", "veg": 1, "bestseller": 1, "rating": 4.0}, {"id": "chole", "restaurant_id": "sattvik", "name": "Chole Bhature", "cat": "Snacks", "price": 129, "desc": "Amritsari chole, fluffy bhature.", "emo": "\ud83c\udf5b", "veg": 1, "bestseller": 0, "rating": 4.2}, {"id": "chbiryani", "restaurant_id": "biryanihut", "name": "Chicken Dum Biryani", "cat": "Biryani", "price": 229, "desc": "Seeraga samba rice, mirchi salan, raita.", "emo": "\ud83c\udf57", "veg": 0, "bestseller": 1, "rating": 4.3}, {"id": "mutbiryani", "restaurant_id": "biryanihut", "name": "Mutton Biryani", "cat": "Biryani", "price": 329, "desc": "Tender mutton layered with basmati.", "emo": "\ud83c\udf56", "veg": 0, "bestseller": 1, "rating": 4.6}, {"id": "roll", "restaurant_id": "biryanihut", "name": "Egg Roll", "cat": "Rolls", "price": 79, "desc": "Flaky paratha, egg, onion and sauce.", "emo": "\ud83c\udf2f", "veg": 0, "bestseller": 0, "rating": 3.8}, {"id": "chroll", "restaurant_id": "biryanihut", "name": "Chicken Kathi Roll", "cat": "Rolls", "price": 139, "desc": "Charred chicken, mint mayo, paratha.", "emo": "\ud83c\udf2f", "veg": 0, "bestseller": 0, "rating": 4.1}, {"id": "doi", "restaurant_id": "mitha", "name": "Mishti Doi", "cat": "Sweets", "price": 69, "desc": "Sweet curd cup, chilled.", "emo": "\ud83c\udf6e", "veg": 1, "bestseller": 1, "rating": 4.6}, {"id": "chai", "restaurant_id": "mitha", "name": "Masala Chai", "cat": "Tea", "price": 39, "desc": "Strong spiced tea, 200 ml.", "emo": "\u2615", "veg": 1, "bestseller": 1, "rating": 4.4}, {"id": "rosogolla", "restaurant_id": "mitha", "name": "Rosogolla (4 pc)", "cat": "Sweets", "price": 89, "desc": "Soft spongy rosogolla.", "emo": "\ud83c\udf61", "veg": 1, "bestseller": 0, "rating": 4.2}, {"id": "singara", "restaurant_id": "mitha", "name": "Singara (2 pc)", "cat": "Snacks", "price": 49, "desc": "Crisp potato singara with chutney.", "emo": "\ud83e\udd5f", "veg": 1, "bestseller": 0, "rating": 3.9}]};
@@ -9,6 +12,46 @@ const OFFERS=[
 function cors(req){const o=req.headers.get('Origin')||'';const ok=/^https:\/\/(www\.)?sauravhhh\.com$/.test(o)||/^https:\/\/jaika[a-z0-9-]*\.vercel\.app$/.test(o)||o==='https://sauravhhhgithubio.vercel.app'||o.startsWith('http://localhost')||o.startsWith('http://127.0.0.1');
  return {'Access-Control-Allow-Origin':ok?o:'https://sauravhhh.com','Access-Control-Allow-Methods':'GET,POST,PATCH,DELETE,OPTIONS','Access-Control-Allow-Headers':'Content-Type,x-admin-key,Authorization','Vary':'Origin'}}
 const json=(req,o,s=200)=>new Response(JSON.stringify(o),{status:s,headers:{'Content-Type':'application/json',...cors(req)}});
+// Supabase link (publishable key is public-safe; RLS in supabase-schema.sql limits it to
+// reading restaurants/menu and inserting orders). Override with SUPABASE_URL /
+// SUPABASE_PUBLISHABLE_KEY Worker variables if the project ever changes.
+const SUPABASE_URL_DEFAULT='https://kpozgjzqaynoexgisxen.supabase.co';
+const SUPABASE_KEY_DEFAULT='sb_publishable_YptMG9pHDd7YIqBpUyWUzg_iRglWI1q';
+const sbConf=env=>({url:String(env.SUPABASE_URL||SUPABASE_URL_DEFAULT).replace(/\/+$/,''),
+ key:env.SUPABASE_PUBLISHABLE_KEY||env.SUPABASE_ANON_KEY||SUPABASE_KEY_DEFAULT});
+async function sb(env,path,opts={}){
+ const {url,key}=sbConf(env);
+ try{
+  const r=await fetch(url+'/rest/v1/'+path,{...opts,headers:{apikey:key,Authorization:'Bearer '+key,
+   'Content-Type':'application/json',...(opts.headers||{})}});
+  const text=await r.text();let data=null;try{data=text?JSON.parse(text):null}catch(e){}
+  return {ok:r.ok,status:r.status,data};
+ }catch(e){return {ok:false,status:0,data:null}}
+}
+const sbBool=v=>v===true?1:v===false?0:(v===null||v===undefined?v:Number(v)||0);
+const sbRest=r=>r?{...r,veg:sbBool(r.veg),open:r.open===null||r.open===undefined?1:sbBool(r.open),
+ rating:Number(r.rating),dist:Number(r.dist)}:r;
+const sbItem=m=>m?{...m,veg:sbBool(m.veg),bestseller:sbBool(m.bestseller),
+ available:m.available===null||m.available===undefined?1:sbBool(m.available),rating:Number(m.rating)}:m;
+async function sbRestaurants(env){
+ const r=await sb(env,'restaurants?select=*&open=eq.true');
+ return r.ok&&Array.isArray(r.data)&&r.data.length?r.data.map(sbRest):null;
+}
+async function sbStatus(env){
+ const r=await sb(env,'restaurants?select=id&limit=1');
+ return {linked:true,tables:r.ok,httpStatus:r.status,
+  database:r.ok?'supabase+d1-fallback':'d1-fallback'};
+}
+async function sbMirrorOrder(env,o){
+ const r=await sb(env,'orders',{method:'POST',
+  headers:{Prefer:'return=minimal,resolution=ignore-duplicates'},
+  body:JSON.stringify({id:o.id,restaurant_id:o.restaurant_id,items:o.items,name:o.name,
+   phone:o.phone,addr:o.addr,pay:o.pay,subtotal:o.subtotal,discount:o.discount,
+   delivery:o.delivery,promo:o.promo,total:o.total,status:0,placed_at:o.placedAt})});
+ if(r.ok)return 'mirrored';
+ if(r.status===404||(r.data&&(r.data.code==='PGRST205'||r.data.code==='42P01')))return 'pending-schema';
+ return 'failed-'+r.status;
+}
 function statusOf(t){const m=(Date.now()-t)/60000;return m<1?0:m<3?1:m<6?2:3}
 // Delivery partner pool — auto-assigned (least busy first) when an order goes Out for delivery.
 const RIDERS=[
@@ -129,30 +172,44 @@ export default{async fetch(req,env){
  try{
   await init(env);
   if(p==='/health'){let xType='unknown';try{xType=atob((env.X_CLIENT_ID||X_CLIENT_ID_DEFAULT).replace(/-/g,'+').replace(/_/g,'/')).split(':').pop()}catch(e){}
-   return json(req,{ok:true,service:'jaika-api',email:env.RESEND_API_KEY?'configured':'no-key',version:9,admin:true,auth:true,google:!!env.GOOGLE_CLIENT_ID,x:true,xPublic:!env.X_CLIENT_SECRET,xClientType:xType,facebook:!!(env.FB_APP_ID&&env.FB_APP_SECRET),riders:RIDERS.length})}
+   const supabase=await sbStatus(env);
+   return json(req,{ok:true,service:'jaika-api',email:env.RESEND_API_KEY?'configured':'no-key',version:10,admin:true,auth:true,google:!!env.GOOGLE_CLIENT_ID,x:true,xPublic:!env.X_CLIENT_SECRET,xClientType:xType,facebook:!!(env.FB_APP_ID&&env.FB_APP_SECRET),riders:RIDERS.length,supabase:supabase.linked,supabaseTables:supabase.tables,database:supabase.database})}
   if(p==='/offers')return json(req,{offers:OFFERS});
   if(p==='/restaurants'&&req.method==='GET'){
    const q=(u.searchParams.get('q')||'').toLowerCase(),veg=u.searchParams.get('veg')==='1',
     minR=parseFloat(u.searchParams.get('minRating')||0),sort=u.searchParams.get('sort')||'rating';
-   let rows=(await env.DB.prepare('SELECT * FROM restaurants WHERE COALESCE(open,1)=1').all()).results;
-   if(q){const dishRest=new Set((await env.DB.prepare('SELECT restaurant_id FROM menu_items WHERE lower(name) LIKE ?').bind('%'+q+'%').all()).results.map(x=>x.restaurant_id));
+   let rows=await sbRestaurants(env);const source=rows?'supabase':'d1';
+   if(!rows)rows=(await env.DB.prepare('SELECT * FROM restaurants WHERE COALESCE(open,1)=1').all()).results;
+   if(q){let dishRest=null;
+    if(source==='supabase'){const sr=await sb(env,'menu_items?select=restaurant_id&name=ilike.'+encodeURIComponent('*'+q+'*'));
+     if(sr.ok&&Array.isArray(sr.data))dishRest=new Set(sr.data.map(x=>x.restaurant_id))}
+    if(!dishRest)dishRest=new Set((await env.DB.prepare('SELECT restaurant_id FROM menu_items WHERE lower(name) LIKE ?').bind('%'+q+'%').all()).results.map(x=>x.restaurant_id));
     rows=rows.filter(r=>(r.name+' '+r.cuisine+' '+r.area).toLowerCase().includes(q)||dishRest.has(r.id))}
    if(veg)rows=rows.filter(r=>r.veg);
    rows=rows.filter(r=>r.rating>=minR);
    rows.sort((a,b)=>sort==='time'?a.time-b.time:sort==='cost'?a.cost-b.cost:sort==='dist'?a.dist-b.dist:b.rating-a.rating);
-   return json(req,{restaurants:rows});
+   return json(req,{restaurants:rows,source});
   }
   let m=p.match(/^\/restaurants\/([\w-]+)$/);
   if(m&&req.method==='GET'){
+   const sr=await sb(env,'restaurants?select=*&id=eq.'+encodeURIComponent(m[1])+'&limit=1');
+   if(sr.ok&&Array.isArray(sr.data)&&sr.data.length){
+    const sm=await sb(env,'menu_items?select=*&restaurant_id=eq.'+encodeURIComponent(m[1])+'&available=eq.true&order=bestseller.desc,cat.asc,name.asc');
+    if(sm.ok&&Array.isArray(sm.data))
+     return json(req,{restaurant:sbRest(sr.data[0]),menu:sm.data.map(sbItem),source:'supabase'});
+   }
    const r=await env.DB.prepare('SELECT * FROM restaurants WHERE id=?').bind(m[1]).first();
    if(!r)return json(req,{error:'restaurant not found'},404);
    const menu=(await env.DB.prepare('SELECT * FROM menu_items WHERE restaurant_id=? AND COALESCE(available,1)=1 ORDER BY bestseller DESC,cat,name').bind(m[1]).all()).results;
-   return json(req,{restaurant:r,menu});
+   return json(req,{restaurant:r,menu,source:'d1'});
   }
   if(p==='/menu'&&req.method==='GET'){
    const q=(u.searchParams.get('q')||'').toLowerCase();
+   const sr=await sb(env,'menu_items?select=*,restaurants(name)&or='+encodeURIComponent('(name.ilike.*'+q+'*,cat.ilike.*'+q+'*)'));
+   if(sr.ok&&Array.isArray(sr.data)&&sr.data.length)
+    return json(req,{menu:sr.data.map(x=>({...sbItem(x),restaurant_name:x.restaurants?x.restaurants.name:'',restaurants:undefined})),source:'supabase'});
    const rows=(await env.DB.prepare('SELECT m.*,r.name restaurant_name FROM menu_items m JOIN restaurants r ON r.id=m.restaurant_id WHERE lower(m.name) LIKE ? OR lower(m.cat) LIKE ?').bind('%'+q+'%','%'+q+'%').all()).results;
-   return json(req,{menu:rows});
+   return json(req,{menu:rows,source:'d1'});
   }
 
   if(p==='/auth/signup'&&req.method==='POST'){
@@ -362,8 +419,9 @@ export default{async fetch(req,env){
    if(cust)await env.DB.prepare('UPDATE customers SET address=? WHERE id=?').bind(addr,cust.id).run();
    const order={id,restaurant_id:rid,items,name,phone,addr,pay,subtotal:sub,discount,delivery,promo,total,placedAt,status:0};
    const email=await notifyEmail(env,order,rest,lines.join('\n'));
+   const supabase=await sbMirrorOrder(env,order); // best-effort mirror; D1 order above is authoritative
    const route=routeOf({addr,restaurant_name:rest.name,restaurant_area:rest.area,restaurant_dist:rest.dist,restaurant_time:rest.time});
-   return json(req,{...order,restaurant_name:rest.name,route,delivery_guy:null,email},201);
+   return json(req,{...order,restaurant_name:rest.name,route,delivery_guy:null,email,supabase},201);
   }
   m=p.match(/^\/orders\/((?:KH|JK)\d+)$/i);
   if(m&&req.method==='GET'){
