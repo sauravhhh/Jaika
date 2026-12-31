@@ -1,4 +1,4 @@
-<!-- Jaika customer sign-in: email/password + Google OAuth placeholder.
+<!-- Jaika customer sign-in: email/password + Google OAuth placeholder + X OAuth (PKCE).
      To enable Google: paste the Web Client ID below (GOOGLE_CLIENT_ID) and set the
      same value as the GOOGLE_CLIENT_ID variable on the jaika-api Worker. -->
 <style>
@@ -28,6 +28,8 @@
 .gBtn{width:100%;display:flex;align-items:center;justify-content:center;gap:10px;background:#fff;border:1.5px solid var(--line);font:inherit;font-weight:700;padding:12px;border-radius:12px;cursor:pointer}
 .gBtn:disabled{opacity:.55;cursor:default}
 .gNote{text-align:center;color:var(--mut);font-size:.82rem;margin-top:8px}
+.xBtn{width:100%;display:flex;align-items:center;justify-content:center;gap:10px;background:#000;color:#fff;border:0;font:inherit;font-weight:700;padding:12px;border-radius:12px;cursor:pointer;margin-top:10px}
+.xBtn:active{transform:scale(.98)}
 #gBtnWrap{display:flex;justify-content:center}
 .authGuest{text-align:center;color:var(--mut);font-size:.88rem;margin-top:16px}
 .profHead{display:flex;align-items:center;gap:14px;margin-bottom:18px}
@@ -63,6 +65,7 @@
 <div class="authOr">or</div>
 <div id="gBtnWrap"></div>
 <p class="gNote" id="gNote"></p>
+<button type="button" class="xBtn" id="xBtn"><svg width="17" height="17" viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231 5.451-6.231Zm-1.161 17.52h1.833L7.084 4.126H5.117l11.966 15.644Z"/></svg>Continue with X</button>
 <p class="authGuest">You can also order as a guest, no account needed.</p>
 </div>
 <div id="authProfileView" style="display:none">
@@ -187,13 +190,27 @@ if(GOOGLE_CLIENT_ID){
  $a('gNote').textContent='Google sign-in coming soon.';
 }
 
+/* X sign-in (OAuth 2.0 + PKCE via jaika-api /auth/x/start) */
+$a('xBtn').onclick=()=>{
+ location.href=API+'/auth/x/start?return='+encodeURIComponent(location.origin+location.pathname);
+};
+(function(){
+ const q=new URLSearchParams(location.search);
+ const code=q.get('xlogin'),err=q.get('xerror');
+ if(!code&&!err)return;
+ q.delete('xlogin');q.delete('xerror');
+ history.replaceState(null,'',location.pathname+(q.toString()?'?'+q:'')+location.hash);
+ if(err){openAuth();msg(err);return}
+ authCall('/auth/x/complete',{code}).then(signedIn).catch(e=>{openAuth();msg(e.message)});
+})();
+
 /* Profile */
 const STEPS=['Placed','Preparing','Out for delivery','Delivered'];
 function renderProfile(){
  const u=auth.user;
  $a('profAva').textContent=(u.name||'J').trim()[0].toUpperCase();
  $a('profName').textContent=u.name;
- $a('profEmail').textContent=u.email+(u.google?' · Google account':'');
+ $a('profEmail').textContent=(u.email||(u.xUsername?'@'+u.xUsername:''))+(u.google?' · Google account':'')+(u.x?' · X account':'');
  $a('pPhone').value=u.phone||'';$a('pAddr').value=u.address||'';
  $a('profMsg').textContent='';
  loadMyOrders();

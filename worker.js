@@ -42,9 +42,14 @@ async function init(env){
   env.DB.prepare(`CREATE TABLE IF NOT EXISTS menu_items(id TEXT PRIMARY KEY,restaurant_id TEXT,name TEXT,cat TEXT,price INTEGER,desc TEXT,emo TEXT,veg INTEGER,bestseller INTEGER,rating REAL)`),
   env.DB.prepare(`CREATE TABLE IF NOT EXISTS orders(id TEXT PRIMARY KEY,items TEXT,name TEXT,phone TEXT,addr TEXT,pay TEXT,total INTEGER,placed_at INTEGER)`),
   env.DB.prepare(`CREATE TABLE IF NOT EXISTS customers(id TEXT PRIMARY KEY,name TEXT,email TEXT UNIQUE,phone TEXT,pass_hash TEXT,salt TEXT,address TEXT,google_sub TEXT,created_at INTEGER)`),
-  env.DB.prepare(`CREATE TABLE IF NOT EXISTS sessions(token_hash TEXT PRIMARY KEY,customer_id TEXT,expires_at INTEGER)`)]);
+  env.DB.prepare(`CREATE TABLE IF NOT EXISTS sessions(token_hash TEXT PRIMARY KEY,customer_id TEXT,expires_at INTEGER)`),
+  env.DB.prepare(`CREATE TABLE IF NOT EXISTS oauth_states(state_hash TEXT PRIMARY KEY,verifier TEXT,return_url TEXT,expires_at INTEGER)`),
+  env.DB.prepare(`CREATE TABLE IF NOT EXISTS x_login_codes(code_hash TEXT PRIMARY KEY,customer_id TEXT,expires_at INTEGER)`)]);
  for(const c of ['restaurant_id TEXT','status INTEGER','promo TEXT','discount INTEGER DEFAULT 0','delivery INTEGER DEFAULT 0','subtotal INTEGER DEFAULT 0','stars INTEGER','review TEXT','delivery_guy_id TEXT','delivery_guy_name TEXT','delivery_guy_vehicle TEXT','delivery_guy_rating REAL','customer_id TEXT'])
   try{await env.DB.prepare(`ALTER TABLE orders ADD COLUMN ${c}`).run()}catch(e){}
+ for(const c of ['x_id TEXT','x_username TEXT'])
+  try{await env.DB.prepare(`ALTER TABLE customers ADD COLUMN ${c}`).run()}catch(e){}
+ try{await env.DB.prepare('CREATE UNIQUE INDEX IF NOT EXISTS idx_customers_x_id ON customers(x_id) WHERE x_id IS NOT NULL').run()}catch(e){}
  for(const [t,c] of [['restaurants','open INTEGER DEFAULT 1'],['menu_items','available INTEGER DEFAULT 1']])
   try{await env.DB.prepare(`ALTER TABLE ${t} ADD COLUMN ${c}`).run()}catch(e){}
  const n=await env.DB.prepare('SELECT COUNT(*) c FROM restaurants').first();
@@ -91,7 +96,7 @@ async function hashPass(pass,saltHex){
  const key=await crypto.subtle.importKey('raw',enc.encode(pass),'PBKDF2',false,['deriveBits']);
  const bits=await crypto.subtle.deriveBits({name:'PBKDF2',salt:fromHex(saltHex),iterations:100000,hash:'SHA-256'},key,256);
  return toHex(bits)}
-const pubUser=c=>({id:c.id,name:c.name,email:c.email||'',phone:c.phone||'',address:c.address||'',google:!!c.google_sub});
+const pubUser=c=>({id:c.id,name:c.name,email:c.email||'',phone:c.phone||'',address:c.address||'',google:!!c.google_sub,x:!!c.x_id,xUsername:c.x_username||''});
 async function makeSession(env,customerId){
  const token=toHex(crypto.getRandomValues(new Uint8Array(32)));
  await env.DB.prepare('INSERT INTO sessions(token_hash,customer_id,expires_at) VALUES(?,?,?)')
@@ -103,12 +108,26 @@ async function authUser(req,env){
  const row=await env.DB.prepare('SELECT c.* FROM sessions s JOIN customers c ON c.id=s.customer_id WHERE s.token_hash=? AND s.expires_at>?')
   .bind(await sha256hex(h.slice(7)),Date.now()).first();
  return row||null}
+// X OAuth 2.0 authorization code + PKCE. Public client (Native/Single-page app type)
+// needs no secret: client_id goes in the token request body. If the X app is a
+// confidential Web App, set X_CLIENT_SECRET on the Worker and Basic auth is used.
+const X_CLIENT_ID_DEFAULT='dXlVbDhkQjB4emtiYjE1TGcxMWw6MTpjaQ';
+const X_REDIRECT_URI='https://jaika-api.saurabhh.workers.dev/auth/x/callback';
+const b64url=b=>btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+const randStr=n=>b64url(crypto.getRandomValues(new Uint8Array(n)));
+function validReturn(v){
+ try{const u=new URL(v);
+  if(u.protocol==='https:'&&(/^(www\.)?sauravhhh\.com$/.test(u.hostname)||/^jaika[a-z0-9-]*\.vercel\.app$/.test(u.hostname)))return u.origin+u.pathname;
+  if(u.protocol==='http:'&&(u.hostname==='localhost'||u.hostname==='127.0.0.1'))return u.origin+u.pathname;
+ }catch(e){}
+ return 'https://jaika-steel.vercel.app/'}
+const xRedirect=(ret,params)=>new Response(null,{status:302,headers:{Location:ret+(ret.includes('?')?'&':'?')+new URLSearchParams(params)}});
 export default{async fetch(req,env){
  if(req.method==='OPTIONS')return new Response(null,{headers:cors(req)});
  const u=new URL(req.url),p=u.pathname;
  try{
   await init(env);
-  if(p==='/health')return json(req,{ok:true,service:'jaika-api',email:env.RESEND_API_KEY?'configured':'no-key',version:5,admin:true,auth:true,google:!!env.GOOGLE_CLIENT_ID,riders:RIDERS.length});
+  if(p==='/health')return json(req,{ok:true,service:'jaika-api',email:env.RESEND_API_KEY?'configured':'no-key',version:6,admin:true,auth:true,google:!!env.GOOGLE_CLIENT_ID,x:true,xPublic:!env.X_CLIENT_SECRET,riders:RIDERS.length});
   if(p==='/offers')return json(req,{offers:OFFERS});
   if(p==='/restaurants'&&req.method==='GET'){
    const q=(u.searchParams.get('q')||'').toLowerCase(),veg=u.searchParams.get('veg')==='1',
@@ -181,6 +200,76 @@ export default{async fetch(req,env){
    }else if(!c.google_sub){
     await env.DB.prepare('UPDATE customers SET google_sub=? WHERE id=?').bind(info.sub,c.id).run();c.google_sub=info.sub;
    }
+   const token=await makeSession(env,c.id);
+   return json(req,{token,user:pubUser(c)});
+  }
+  // X sign-in: start -> x.com authorize (PKCE S256) -> callback -> one-time login code -> /auth/x/complete
+  if(p==='/auth/x/start'&&req.method==='GET'){
+   const ret=validReturn(u.searchParams.get('return')||'');
+   const state=randStr(32),verifier=randStr(48);
+   const challenge=b64url(await crypto.subtle.digest('SHA-256',enc.encode(verifier)));
+   await env.DB.prepare('DELETE FROM oauth_states WHERE expires_at<?').bind(Date.now()).run();
+   await env.DB.prepare('INSERT INTO oauth_states(state_hash,verifier,return_url,expires_at) VALUES(?,?,?,?)')
+    .bind(await sha256hex(state),verifier,ret,Date.now()+10*60000).run();
+   const q=new URLSearchParams({response_type:'code',client_id:env.X_CLIENT_ID||X_CLIENT_ID_DEFAULT,
+    redirect_uri:X_REDIRECT_URI,scope:'tweet.read users.read',state,
+    code_challenge:challenge,code_challenge_method:'S256'});
+   return new Response(null,{status:302,headers:{Location:'https://x.com/i/oauth2/authorize?'+q}});
+  }
+  if(p==='/auth/x/callback'&&req.method==='GET'){
+   const state=u.searchParams.get('state')||'',code=u.searchParams.get('code')||'';
+   const row=state?await env.DB.prepare('SELECT * FROM oauth_states WHERE state_hash=? AND expires_at>?')
+    .bind(await sha256hex(state),Date.now()).first():null;
+   if(row)await env.DB.prepare('DELETE FROM oauth_states WHERE state_hash=?').bind(await sha256hex(state)).run();
+   const ret=row?row.return_url:'https://jaika-steel.vercel.app/';
+   if(u.searchParams.get('error'))return xRedirect(ret,{xerror:'X sign-in was cancelled'});
+   if(!row||!code)return xRedirect(ret,{xerror:'X sign-in expired. Try again.'});
+   const clientId=env.X_CLIENT_ID||X_CLIENT_ID_DEFAULT;
+   const form=new URLSearchParams({grant_type:'authorization_code',code,
+    redirect_uri:X_REDIRECT_URI,code_verifier:row.verifier});
+   const headers={'Content-Type':'application/x-www-form-urlencoded'};
+   if(env.X_CLIENT_SECRET)headers.Authorization='Basic '+btoa(clientId+':'+env.X_CLIENT_SECRET);
+   else form.set('client_id',clientId); // public PKCE client, no secret
+   let tok=null,tokErr='';
+   try{const r=await fetch('https://api.x.com/2/oauth2/token',{method:'POST',headers,body:form});
+    tok=await r.json().catch(()=>null);
+    if(!r.ok||!tok||!tok.access_token)tokErr=(tok&&(tok.error_description||tok.error))||('X token error '+r.status);
+   }catch(e){tokErr='Could not reach X. Try again.'}
+   if(tokErr){
+    const hint=/client/i.test(tokErr)&&!env.X_CLIENT_SECRET
+     ?'X app looks confidential: set X_CLIENT_SECRET on jaika-api, or change X app type to Single page App for secret-free PKCE. ':'';
+    return xRedirect(ret,{xerror:hint+tokErr});
+   }
+   let me=null;
+   try{const r=await fetch('https://api.x.com/2/users/me?user.fields=username,name,profile_image_url',
+     {headers:{Authorization:'Bearer '+tok.access_token}});
+    const d=await r.json().catch(()=>null);if(r.ok&&d)me=d.data;
+   }catch(e){}
+   if(!me||!me.id)return xRedirect(ret,{xerror:'Could not read your X profile. Try again.'});
+   let c=await env.DB.prepare('SELECT * FROM customers WHERE x_id=?').bind(String(me.id)).first();
+   if(!c){
+    const id='cu'+Date.now().toString(36)+toHex(crypto.getRandomValues(new Uint8Array(4)));
+    await env.DB.prepare('INSERT INTO customers(id,name,email,phone,pass_hash,salt,address,google_sub,x_id,x_username,created_at) VALUES(?,?,NULL,NULL,NULL,NULL,?,NULL,?,?,?)')
+     .bind(id,String(me.name||me.username||'X user').slice(0,80),'',String(me.id),String(me.username||''),Date.now()).run();
+    c=await env.DB.prepare('SELECT * FROM customers WHERE id=?').bind(id).first();
+   }else if(me.username&&c.x_username!==me.username){
+    await env.DB.prepare('UPDATE customers SET x_username=? WHERE id=?').bind(String(me.username),c.id).run();
+   }
+   const loginCode=randStr(32);
+   await env.DB.prepare('DELETE FROM x_login_codes WHERE expires_at<?').bind(Date.now()).run();
+   await env.DB.prepare('INSERT INTO x_login_codes(code_hash,customer_id,expires_at) VALUES(?,?,?)')
+    .bind(await sha256hex(loginCode),c.id,Date.now()+5*60000).run();
+   return xRedirect(ret,{xlogin:loginCode});
+  }
+  if(p==='/auth/x/complete'&&req.method==='POST'){
+   const b=await req.json().catch(()=>null);
+   const code=String((b&&b.code)||'');if(!code)return json(req,{error:'missing X login code'},400);
+   const row=await env.DB.prepare('SELECT * FROM x_login_codes WHERE code_hash=? AND expires_at>?')
+    .bind(await sha256hex(code),Date.now()).first();
+   if(!row)return json(req,{error:'X sign-in expired. Try again.'},401);
+   await env.DB.prepare('DELETE FROM x_login_codes WHERE code_hash=?').bind(await sha256hex(code)).run();
+   const c=await env.DB.prepare('SELECT * FROM customers WHERE id=?').bind(row.customer_id).first();
+   if(!c)return json(req,{error:'account not found'},404);
    const token=await makeSession(env,c.id);
    return json(req,{token,user:pubUser(c)});
   }
