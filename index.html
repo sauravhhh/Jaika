@@ -255,31 +255,67 @@ $('checkoutForm').addEventListener('submit',async e=>{e.preventDefault();
 function statusIndex(o){if(typeof o.status==='number')return o.status;const m=(Date.now()-o.placedAt)/60000;return m<1?0:m<3?1:m<6?2:3}
 let trackTimer=null,trackId=null;
 function renderTrack(o){const steps=['Order placed','Preparing in kitchen','Out for delivery','Delivered'],idx=statusIndex(o);
- const g=o.delivery_guy;
- const guyHtml=idx>=2?(g?'<div class="guyCard"><div class="guyAvatar">🛵</div><div><b>'+esc(g.name)+'</b>'+
-  '<div class="guySub">Your delivery partner · '+esc(g.vehicle||'Bike')+(g.rating?' · ★ '+g.rating:'')+'</div>'+
-  '<div class="guyLive">'+(idx===2?'🟢 On the way with your order':'✅ Delivered your order')+'</div></div></div>'
-  :'<div class="guyCard"><div class="guyAvatar">🛵</div><div><b>Assigning your delivery partner…</b>'+
-  '<div class="guySub">Your order is out for delivery.</div></div></div>'):'';
- const rt=o.route,prog=[12,38,72,100][idx];
- const routeHtml=rt?'<div class="routeCard"><h4>🗺️ Delivery route</h4>'+
-  '<div class="routeEnds"><div>🏪<b>'+esc(rt.from||o.restaurant_name||'Restaurant')+'</b><span>'+esc(rt.from_area||'')+'</span></div>'+
-  '<div class="to">🏠<b>'+esc(rt.to||'Your address')+'</b><span>Delivery address</span></div></div>'+
-  '<div class="routeBar"><div class="routeFill" style="width:'+prog+'%"></div>'+
-  '<div class="routeBike" style="left:'+prog+'%">🛵</div></div>'+
-  '<div class="routeMeta">'+
-  (rt.distance_km!=null?'<span>📍 '+rt.distance_km+' km</span>':'')+
-  (rt.eta_min!=null?'<span>⏱️ Est. '+rt.eta_min+' min</span>':'')+
-  '<span>'+steps[idx]+'</span></div></div>':'';
- $('trackResult').innerHTML='<div class="steps">'+steps.map((t,i)=>'<div class="step'+(i<=idx?' done':'')+'"><span class="dot">'+(i<=idx?'✓':i+1)+'</span><div><b>'+t+'</b>'+(i===idx&&idx<3?'<div style="color:var(--mut);font-size:.9rem">In progress…</div>':'')+'</div></div>').join('')+'</div>'+
- guyHtml+routeHtml+
- '<p style="color:var(--mut)">'+o.id+(o.restaurant_name?' · '+esc(o.restaurant_name):'')+' · '+inr(o.total)+' · '+o.pay+'</p>'+
- '<div style="margin-top:14px"><b>Rate your order</b><div class="stars" id="stars">'+[1,2,3,4,5].map(n=>'<button data-star="'+n+'" class="'+(o.stars>=n?'on':'')+'">★</button>').join('')+'</div><p id="rateMsg" style="color:var(--mut);font-size:.9rem">'+(o.stars?'You rated '+o.stars+' ★':'')+'</p></div>';
+ const g=o.delivery_guy,rt=o.route,prog=[12,38,72,100][idx];
+ const etaBase=(rt&&rt.eta_min)||28,eta=[etaBase,Math.max(5,Math.ceil(etaBase*.75)),Math.max(3,Math.ceil(etaBase*.45)),0][idx];
+ const heads=['Order is confirmed','Preparing your order','Order is on the way','Delivered'];
+ const subs=['We have received your order','The kitchen is preparing your food','Your food is on the way to you','Enjoy your meal'];
+ const hero='<div class="trackHero"><div class="thTop"><span>'+heads[idx]+'</span><span class="thId">'+esc(o.id)+'</span></div>'+
+  '<div class="thBig">'+(idx>=3?'Delivered 🎉':'Arriving in '+eta+' minutes')+'</div><div class="thSub">'+subs[idx]+'</div>'+
+  '<div class="thPills"><span class="thPill">'+(idx>=3?'Completed':eta+' mins • On time')+'</span>'+
+  (idx<3?'<span class="thLive"><i></i>Live updates on</span>':'')+'</div>'+
+  '<div class="segBar">'+steps.map((t,i)=>'<span class="'+(i<=idx?'on':'')+'"></span>').join('')+'</div></div>';
+ const pts=[[12,78],[34,58],[52,64],[68,38],[86,24]];
+ const seg=Math.min(3,Math.floor(prog/25)),fr=(prog-seg*25)/25;
+ const bx=pts[seg][0]+(pts[seg+1][0]-pts[seg][0])*fr,by=pts[seg][1]+(pts[seg+1][1]-pts[seg][1])*fr;
+ const mapHtml='<div class="mapCard"><div class="mapArea" aria-label="Delivery route map">'+
+  '<svg viewBox="0 0 100 100" preserveAspectRatio="none"><path class="mapRouteBg" d="M12 78 L34 58 L52 64 L68 38 L86 24"/><path class="mapRoute" d="M12 78 L34 58 L52 64 L68 38 L86 24"/></svg>'+
+  '<span class="mapPin rest" style="left:12%;top:78%">🏪</span><span class="mapPin home" style="left:86%;top:24%">🏠</span>'+
+  '<span class="mapBike" style="left:'+bx+'%;top:'+by+'%">🛵</span>'+
+  '<span class="mapLabel from">'+esc((rt&&rt.from)||o.restaurant_name||'Restaurant')+'</span>'+
+  '<span class="mapLabel to">'+esc((rt&&rt.to)||'Your address')+'</span>'+
+  (rt&&rt.distance_km!=null?'<span class="mapDist">📍 '+rt.distance_km+' km away</span>':'')+'</div>'+
+  '<div class="routeBar"><div class="routeFill" style="width:'+prog+'%"></div><div class="routeBike" style="left:'+prog+'%">🛵</div></div>'+
+  '<div class="routeMeta"><span>'+steps[idx]+'</span>'+(idx<3?'<span>⏱️ Est. '+eta+' min</span>':'')+'<button type="button" class="refreshBtn" id="trackRefresh">↻ Refresh</button></div></div>';
+ let tip=0;try{tip=+localStorage.getItem('jaika_tip_'+o.id)||0}catch(e){}
+ const guyHtml=idx>=2?(g?'<div class="guyCard"><div class="guyAvatar">🛵</div><div style="flex:1"><b>I\'m '+esc(g.name)+', your delivery partner</b>'+
+  '<div class="guySub">'+esc(g.vehicle||'Bike')+(g.rating?' · ★ '+g.rating:'')+'</div>'+
+  '<div class="guyMsg">'+(idx===2?'“I have picked up your order, and I am on the way to your location.”':'“Delivered your order. Enjoy your meal!”')+'</div>'+
+  '<div class="guyLive">'+(idx===2?'🟢 On the way with your order':'✅ Delivered your order')+'</div></div></div>'+
+  '<div class="tipCard"><b>Thank '+esc(g.name.split(' ')[0])+' by leaving a tip</b><span>Pay the tip on delivery</span><div class="tipRow">'+
+  [20,30,50].map(n=>'<button type="button" data-tip="'+n+'" class="'+(tip===n?'on':'')+'">₹'+n+(n===30?'<small>MOST TIPPED</small>':'')+'</button>').join('')+
+  '<button type="button" data-tip="0" class="'+(!tip?'on':'')+'">No tip</button></div><p class="tipMsg">'+(tip?'✓ ₹'+tip+' tip selected, pay on delivery':'')+'</p></div>'
+  :'<div class="guyCard"><div class="guyAvatar">🛵</div><div><b>Assigning your delivery partner…</b><div class="guySub">Your order is out for delivery.</div></div></div>')
+  :'<div class="guyCard wait"><div class="guyAvatar">🧑‍🍳</div><div><b>We\'ll assign a delivery partner</b><div class="guySub">As soon as your order is packed and ready.</div></div></div>';
+ const items=o.items?Object.entries(o.items).map(([id,q])=>{const d=dishById(id);return '<div class="sumLine"><span>'+esc(d?d.name:id)+' × '+q+'</span><b>'+(d?inr(d.price*q):'')+'</b></div>'}).join(''):'';
+ const placed=o.placedAt?new Date(o.placedAt).toLocaleString('en-IN',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'}):'';
+ let instr='';try{instr=localStorage.getItem('jaika_instr_'+o.id)||''}catch(e){}
+ const summary='<div class="sumCard"><h4>Your delivery details</h4>'+items+
+  '<div class="sumLine total"><span>Total · '+esc(o.pay||'')+'</span><b>'+inr(o.total)+'</b></div>'+
+  (o.restaurant_name?'<div class="sumMeta">🏪 '+esc(o.restaurant_name)+'</div>':'')+
+  (o.addr?'<div class="sumMeta">🏠 '+esc(o.addr)+'</div>':'')+
+  (placed?'<div class="sumMeta">🕐 Placed '+placed+' · Order '+esc(o.id)+'</div>':'')+'</div>'+
+  '<div class="instrCard"><b>📝 Add delivery instructions</b><span>Help your delivery partner reach you faster</span>'+
+  '<div class="instrRow"><input id="instrInput" placeholder="e.g. Ring the bell, 2nd floor" value="'+esc(instr)+'"><button type="button" id="instrSave">Save</button></div>'+
+  '<p class="instrMsg">'+(instr?'✓ Saved: '+esc(instr):'')+'</p></div>';
+ const rateHtml=idx>=3?'<div class="rateCard"><b>Rate your order</b><div class="stars" id="stars">'+[1,2,3,4,5].map(n=>'<button data-star="'+n+'" class="'+(o.stars>=n?'on':'')+'">★</button>').join('')+'</div><p id="rateMsg" style="color:var(--mut);font-size:.9rem">'+(o.stars?'You rated '+o.stars+' ★':'')+'</p></div>'
+  :'<div class="rateCard muted">⭐ You can rate your order after delivery.</div>';
+ $('trackResult').innerHTML=hero+mapHtml+guyHtml+
+  '<div class="stepsCard"><h4>Order progress</h4><div class="steps">'+steps.map((t,i)=>'<div class="step'+(i<=idx?' done':'')+'"><span class="dot">'+(i<=idx?'✓':i+1)+'</span><div><b>'+t+'</b>'+(i===idx&&idx<3?'<div style="color:var(--mut);font-size:.9rem">In progress…</div>':'')+'</div></div>').join('')+'</div></div>'+
+  summary+rateHtml;
  document.querySelectorAll('[data-star]').forEach(b=>b.onclick=async()=>{const stars=+b.dataset.star;
   document.querySelectorAll('[data-star]').forEach(x=>x.classList.toggle('on',+x.dataset.star<=stars));
   try{await fetch(API+'/orders/'+o.id+'/rate',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({stars})})}catch(e){}
   $('rateMsg').textContent='Thanks! You rated '+stars+' ★'});
- // Live refresh while the order is moving, so Out for delivery + delivery partner appear without reloading.
+ document.querySelectorAll('[data-tip]').forEach(b=>b.onclick=()=>{const n=+b.dataset.tip;
+  try{n?localStorage.setItem('jaika_tip_'+o.id,n):localStorage.removeItem('jaika_tip_'+o.id)}catch(e){}
+  document.querySelectorAll('[data-tip]').forEach(x=>x.classList.toggle('on',+x.dataset.tip===n));
+  const m=document.querySelector('.tipMsg');if(m)m.textContent=n?'✓ ₹'+n+' tip selected, pay on delivery':''});
+ const ib=$('instrSave');if(ib)ib.onclick=()=>{const v=$('instrInput').value.trim();
+  try{v?localStorage.setItem('jaika_instr_'+o.id,v):localStorage.removeItem('jaika_instr_'+o.id)}catch(e){}
+  document.querySelector('.instrMsg').textContent=v?'✓ Saved: '+v:''};
+ const rb=$('trackRefresh');if(rb)rb.onclick=async()=>{rb.textContent='↻ Updating…';
+  try{const r=await fetch(API+'/orders/'+encodeURIComponent(o.id));if(r.ok){renderTrack(await r.json());return}}catch(e){}
+  rb.textContent='↻ Refresh'};
  if(idx<3&&trackId!==o.id){trackId=o.id;clearInterval(trackTimer);
   trackTimer=setInterval(async()=>{try{const r=await fetch(API+'/orders/'+encodeURIComponent(trackId));
    if(r.ok){const fresh=await r.json();renderTrack(fresh);
@@ -378,6 +414,61 @@ body[data-view=orders] #track{animation:trackIn .45s cubic-bezier(.2,.9,.3,1.1) 
  #trackResult .routeMeta span,#trackResult .stars button,#trackResult .stars button.on,.liveDot{animation:none!important}
  #trackResult .routeFill,#trackResult .routeBike{transition:none!important}
 }
+
+/* Track page overall v2 (Blinkit/Zomato-style pattern, Jaika colours) */
+.trackHero{background:linear-gradient(150deg,#1f9d55,#146c3c);color:#fff;border-radius:20px;padding:20px;margin:16px 0;box-shadow:0 14px 34px rgba(20,108,60,.28);animation:guyIn .55s cubic-bezier(.2,.9,.3,1.2) both;position:relative;overflow:hidden}
+.trackHero::after{content:"🛵";position:absolute;right:14px;bottom:34px;font-size:3rem;opacity:.22;animation:avatarRide 1s ease-in-out infinite alternate}
+.thTop{display:flex;justify-content:space-between;gap:10px;font-weight:600;opacity:.95}
+.thId{background:rgba(255,255,255,.2);border-radius:99px;padding:2px 10px;font-size:.8rem;font-weight:800}
+.thBig{font-size:clamp(1.7rem,7vw,2.4rem);font-weight:800;letter-spacing:-.02em;margin:6px 0 2px;animation:heroIn .5s .08s ease-out both}
+.thSub{opacity:.92}
+.thPills{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.thPill{background:#e9f9ef;color:#146c3c;font-weight:800;border-radius:99px;padding:7px 14px}
+.thLive{background:rgba(255,255,255,.18);border-radius:99px;padding:7px 12px;font-weight:700;font-size:.88rem;display:inline-flex;align-items:center;gap:7px}
+.thLive i{width:8px;height:8px;border-radius:50%;background:#7dffab;animation:liveBlink 1s ease-in-out infinite alternate}
+.segBar{display:flex;gap:6px;margin-top:16px}
+.segBar span{flex:1;height:6px;border-radius:99px;background:rgba(255,255,255,.35);overflow:hidden;position:relative}
+.segBar span.on{background:#fff;animation:segFill .7s ease-out both}
+.segBar span.on:nth-child(2){animation-delay:.12s}.segBar span.on:nth-child(3){animation-delay:.24s}.segBar span.on:nth-child(4){animation-delay:.36s}
+@keyframes segFill{from{transform:scaleX(0);transform-origin:left}to{transform:scaleX(1)}}
+.mapCard{border:1px solid var(--line);border-radius:20px;padding:14px;margin:16px 0;background:#fff;animation:guyIn .55s .1s ease-out both}
+.mapArea{position:relative;height:240px;border-radius:16px;overflow:hidden;background:
+ linear-gradient(0deg,transparent 24%,rgba(255,255,255,.9) 25%,rgba(255,255,255,.9) 27%,transparent 28%,transparent 54%,rgba(255,255,255,.9) 55%,rgba(255,255,255,.9) 57%,transparent 58%,transparent 84%,rgba(255,255,255,.9) 85%,rgba(255,255,255,.9) 87%,transparent 88%),
+ linear-gradient(90deg,transparent 18%,rgba(255,255,255,.9) 19%,rgba(255,255,255,.9) 21%,transparent 22%,transparent 48%,rgba(255,255,255,.9) 49%,rgba(255,255,255,.9) 51%,transparent 52%,transparent 76%,rgba(255,255,255,.9) 77%,rgba(255,255,255,.9) 79%,transparent 80%),
+ linear-gradient(135deg,#eef3ec,#e3ecdf 55%,#eef3ec)}
+.mapArea svg{position:absolute;inset:0;width:100%;height:100%}
+.mapRouteBg{fill:none;stroke:#fff;stroke-width:3.2;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke}
+.mapRoute{fill:none;stroke:#2563eb;stroke-width:2.4;stroke-linejoin:round;stroke-linecap:round;stroke-dasharray:5 4;animation:routeDash 1s linear infinite;vector-effect:non-scaling-stroke}
+@keyframes routeDash{to{stroke-dashoffset:-9}}
+.mapPin{position:absolute;transform:translate(-50%,-100%);font-size:1.5rem;filter:drop-shadow(0 4px 5px rgba(0,0,0,.25));animation:pinDrop 1.3s ease-in-out infinite alternate}
+.mapBike{position:absolute;transform:translate(-50%,-70%);font-size:2rem;transition:left 1.4s cubic-bezier(.25,.8,.3,1),top 1.4s cubic-bezier(.25,.8,.3,1);animation:bikeDrive2 .55s ease-in-out infinite alternate;filter:drop-shadow(0 6px 7px rgba(0,0,0,.3));z-index:2}
+@keyframes bikeDrive2{from{margin-top:0}to{margin-top:-5px}}
+.mapLabel{position:absolute;background:#fff;border-radius:99px;padding:4px 10px;font-size:.76rem;font-weight:800;box-shadow:0 4px 14px rgba(0,0,0,.14);max-width:46%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mapLabel.from{left:8px;bottom:10px}.mapLabel.to{right:8px;top:10px}
+.mapDist{position:absolute;right:8px;bottom:10px;background:#146c3c;color:#fff;border-radius:99px;padding:5px 11px;font-size:.8rem;font-weight:800}
+.refreshBtn{border:1px solid var(--line);background:#fff;border-radius:99px;padding:6px 13px;font-weight:800;color:var(--red,#e23744);cursor:pointer}
+.guyMsg{background:#fff;border-radius:12px;padding:9px 12px;margin-top:9px;font-size:.92rem;color:#334155;box-shadow:0 3px 10px rgba(20,108,60,.08)}
+.tipCard,.sumCard,.instrCard,.stepsCard,.rateCard{border:1px solid var(--line);border-radius:18px;padding:16px;margin:16px 0;background:#fff;animation:guyIn .55s .18s ease-out both}
+.tipCard span,.instrCard span{display:block;color:var(--mut);font-size:.9rem;margin-top:2px}
+.tipRow{display:grid;grid-template-columns:repeat(4,1fr);gap:9px;margin-top:13px}
+.tipRow button{position:relative;border:1px solid var(--line);background:#fff;border-radius:13px;padding:13px 4px;font-weight:800;font-size:1rem;cursor:pointer;transition:transform .15s ease,border-color .15s ease,background .15s ease}
+.tipRow button small{display:block;font-size:.58rem;color:var(--red,#e23744);letter-spacing:.04em}
+.tipRow button.on{border-color:var(--g,#1f7a3f);background:#eefaf2;transform:scale(1.04)}
+.tipMsg,.instrMsg{color:var(--g,#1f7a3f);font-weight:700;font-size:.9rem;margin:10px 0 0}
+.sumCard h4,.stepsCard h4{margin:0 0 10px}
+.sumLine{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px dashed #e5e7eb}
+.sumLine.total{border-bottom:0;font-size:1.05rem}
+.sumMeta{color:var(--mut);margin-top:8px;font-size:.93rem}
+.instrRow{display:flex;gap:9px;margin-top:12px}
+.instrRow input{flex:1;min-width:0;border:1px solid #d9dbe2;border-radius:11px;padding:12px;font:inherit}
+.instrRow button{background:var(--red,#e23744);color:#fff;border:0;border-radius:11px;padding:0 18px;font-weight:800;cursor:pointer}
+.rateCard.muted{color:var(--mut)}
+.recentRow{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.recentRow button{border:1px dashed #cfd2da;background:#fff;border-radius:99px;padding:7px 13px;font-weight:800;cursor:pointer}
+.trackEmpty{text-align:center;padding:28px 10px;color:var(--mut)}
+.trackEmpty b{font-size:3.2rem;display:block;animation:avatarRide 1s ease-in-out infinite alternate}
+@media(prefers-reduced-motion:reduce){.trackHero,.trackHero::after,.thBig,.thLive i,.segBar span.on,.mapCard,.mapRoute,.mapPin,.mapBike,.tipCard,.sumCard,.instrCard,.stepsCard,.rateCard,.trackEmpty b{animation:none!important}.mapBike{transition:none!important}}
+
 </style>
 <script>
 (()=>{/* jaika-track-anim-v1 */
@@ -426,6 +517,15 @@ function enhance(){
        {duration:1150+Math.random()*500,easing:'cubic-bezier(.2,.8,.4,1)'}).onfinish=()=>p.remove();}
   }
 }
+
+/* Recent orders chips + empty state */
+const form=document.getElementById('trackForm'),tid=document.getElementById('tid');
+try{const rec=JSON.parse(localStorage.getItem('jaika_orders')||'[]').slice(0,4);
+ if(rec.length&&form){const row=document.createElement('div');row.className='recentRow';
+  row.innerHTML='<span style="align-self:center;color:var(--mut);font-weight:700">Recent:</span>'+rec.map(o=>'<button type="button" data-recent="'+o.id+'">'+o.id+'</button>').join('');
+  form.after(row);
+  row.querySelectorAll('[data-recent]').forEach(b=>b.onclick=()=>{tid.value=b.dataset.recent;form.requestSubmit()});}}catch(e){}
+if(box&&!box.innerHTML.trim())box.innerHTML='<div class="trackEmpty"><b>🛵</b><h4>Track your Jaika order</h4><p>Enter your order ID above to see live status, delivery partner and route.</p></div>';
 new MutationObserver(enhance).observe(box,{childList:true});
 enhance();
 })();
