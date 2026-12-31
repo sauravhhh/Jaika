@@ -344,6 +344,11 @@ body[data-view=cart] .cartbar,body[data-view=orders] .cartbar{display:none}
 .tabbar svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 @media(min-width:820px){.tabbar{display:none}body{padding-bottom:0}.cartbar{bottom:24px}}
 .rimg img.foodimg,.addwrap .emo img.foodimg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.addwrap .emo{position:relative;overflow:hidden}.roffer,.rtime{z-index:2}.rheadimg{width:100%;height:190px;object-fit:cover;border-radius:12px;margin-bottom:14px}.cat i{overflow:hidden}.cat i img{width:100%;height:100%;object-fit:cover;border-radius:50%}
+form,.field{grid-template-columns:minmax(0,1fr)}
+.field input,.field textarea,.field select{width:100%;min-width:0;box-sizing:border-box}
+.field textarea{resize:vertical}
+.loc{flex:none;white-space:nowrap}.loc b,.loc span{white-space:nowrap}
+@media(max-width:560px){.hin{gap:8px}.brand{font-size:1.25rem;gap:7px}.tile{width:32px;height:32px}.loc{padding-left:8px;font-size:.75rem}.loc b{font-size:.82rem}.hnav{gap:0}.hnav a{padding:6px;font-size:.82rem}}
 </style>
 <script>
 (()=>{
