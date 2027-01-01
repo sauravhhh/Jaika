@@ -1,7 +1,7 @@
 /* Jaika fixes. Load just before </body>: <script src="fixes.js"></script> */
 (() => {
-  // Set to false ONLY if every restaurant, rating and review count is real.
-  const SAMPLE_DATA = true;
+  // Set to false so no preview/sample banner is injected into the UI.
+  const SAMPLE_DATA = false;
   const $ = id => document.getElementById(id);
 
   // 1. Duck Curry showed a chicken curry photo: fall back to the duck emoji.
