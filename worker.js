@@ -87,13 +87,15 @@ async function init(env){
   env.DB.prepare(`CREATE TABLE IF NOT EXISTS customers(id TEXT PRIMARY KEY,name TEXT,email TEXT UNIQUE,phone TEXT,pass_hash TEXT,salt TEXT,address TEXT,google_sub TEXT,created_at INTEGER)`),
   env.DB.prepare(`CREATE TABLE IF NOT EXISTS sessions(token_hash TEXT PRIMARY KEY,customer_id TEXT,expires_at INTEGER)`),
   env.DB.prepare(`CREATE TABLE IF NOT EXISTS oauth_states(state_hash TEXT PRIMARY KEY,verifier TEXT,return_url TEXT,expires_at INTEGER)`),
-  env.DB.prepare(`CREATE TABLE IF NOT EXISTS x_login_codes(code_hash TEXT PRIMARY KEY,customer_id TEXT,expires_at INTEGER)`)]);
+  env.DB.prepare(`CREATE TABLE IF NOT EXISTS x_login_codes(code_hash TEXT PRIMARY KEY,customer_id TEXT,expires_at INTEGER)`),
+  env.DB.prepare(`CREATE TABLE IF NOT EXISTS oauth_login_codes(code_hash TEXT PRIMARY KEY,customer_id TEXT,expires_at INTEGER)`)]);
  for(const c of ['restaurant_id TEXT','status INTEGER','promo TEXT','discount INTEGER DEFAULT 0','delivery INTEGER DEFAULT 0','subtotal INTEGER DEFAULT 0','stars INTEGER','review TEXT','delivery_guy_id TEXT','delivery_guy_name TEXT','delivery_guy_vehicle TEXT','delivery_guy_rating REAL','customer_id TEXT'])
   try{await env.DB.prepare(`ALTER TABLE orders ADD COLUMN ${c}`).run()}catch(e){}
- for(const c of ['x_id TEXT','x_username TEXT','fb_id TEXT'])
+ for(const c of ['x_id TEXT','x_username TEXT','fb_id TEXT','github_id TEXT','github_username TEXT'])
   try{await env.DB.prepare(`ALTER TABLE customers ADD COLUMN ${c}`).run()}catch(e){}
  try{await env.DB.prepare('CREATE UNIQUE INDEX IF NOT EXISTS idx_customers_x_id ON customers(x_id) WHERE x_id IS NOT NULL').run()}catch(e){}
  try{await env.DB.prepare('CREATE UNIQUE INDEX IF NOT EXISTS idx_customers_fb_id ON customers(fb_id) WHERE fb_id IS NOT NULL').run()}catch(e){}
+ try{await env.DB.prepare('CREATE UNIQUE INDEX IF NOT EXISTS idx_customers_github_id ON customers(github_id) WHERE github_id IS NOT NULL').run()}catch(e){}
  for(const [t,c] of [['restaurants','open INTEGER DEFAULT 1'],['menu_items','available INTEGER DEFAULT 1']])
   try{await env.DB.prepare(`ALTER TABLE ${t} ADD COLUMN ${c}`).run()}catch(e){}
  const n=await env.DB.prepare('SELECT COUNT(*) c FROM restaurants').first();
@@ -140,7 +142,7 @@ async function hashPass(pass,saltHex){
  const key=await crypto.subtle.importKey('raw',enc.encode(pass),'PBKDF2',false,['deriveBits']);
  const bits=await crypto.subtle.deriveBits({name:'PBKDF2',salt:fromHex(saltHex),iterations:100000,hash:'SHA-256'},key,256);
  return toHex(bits)}
-const pubUser=c=>({id:c.id,name:c.name,email:c.email||'',phone:c.phone||'',address:c.address||'',google:!!c.google_sub,x:!!c.x_id,xUsername:c.x_username||'',facebook:!!c.fb_id});
+const pubUser=c=>({id:c.id,name:c.name,email:c.email||'',phone:c.phone||'',address:c.address||'',google:!!c.google_sub,x:!!c.x_id,xUsername:c.x_username||'',facebook:!!c.fb_id,github:!!c.github_id,githubUsername:c.github_username||''});
 async function makeSession(env,customerId){
  const token=toHex(crypto.getRandomValues(new Uint8Array(32)));
  await env.DB.prepare('INSERT INTO sessions(token_hash,customer_id,expires_at) VALUES(?,?,?)')
@@ -157,6 +159,12 @@ async function authUser(req,env){
 // confidential Web App, set X_CLIENT_SECRET on the Worker and Basic auth is used.
 const X_CLIENT_ID_DEFAULT='dXlVbDhkQjB4emtiYjE1TGcxMWw6MTpjaQ';
 const X_REDIRECT_URI='https://jaika-api.saurabhh.workers.dev/auth/x/callback';
+// GitHub OAuth app (Jaika). Client ID is public; the client secret must only be
+// set as the GITHUB_CLIENT_SECRET secret on this Worker in Cloudflare (never in
+// chat or code). Until that secret exists, /health reports github:false and the
+// start route sends the user back with a 'not set up yet' message.
+const GITHUB_CLIENT_ID_DEFAULT='Ov23liaVWxzTOLzZ7BS5';
+const GITHUB_REDIRECT_URI='https://jaika-api.saurabhh.workers.dev/auth/github/callback';
 const b64url=b=>btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
 const randStr=n=>b64url(crypto.getRandomValues(new Uint8Array(n)));
 function validReturn(v){
@@ -164,7 +172,7 @@ function validReturn(v){
   if(u.protocol==='https:'&&(/^(www\.)?sauravhhh\.com$/.test(u.hostname)||/^jaika[a-z0-9-]*\.vercel\.app$/.test(u.hostname)))return u.origin+u.pathname;
   if(u.protocol==='http:'&&(u.hostname==='localhost'||u.hostname==='127.0.0.1'))return u.origin+u.pathname;
  }catch(e){}
- return 'https://jaika-steel.vercel.app/'}
+ return 'https://jaikafood.vercel.app/'}
 const xRedirect=(ret,params)=>new Response(null,{status:302,headers:{Location:ret+(ret.includes('?')?'&':'?')+new URLSearchParams(params)}});
 export default{async fetch(req,env){
  if(req.method==='OPTIONS')return new Response(null,{headers:cors(req)});
@@ -173,7 +181,7 @@ export default{async fetch(req,env){
   await init(env);
   if(p==='/health'){let xType='unknown';try{xType=atob((env.X_CLIENT_ID||X_CLIENT_ID_DEFAULT).replace(/-/g,'+').replace(/_/g,'/')).split(':').pop()}catch(e){}
    const supabase=await sbStatus(env);
-   return json(req,{ok:true,service:'jaika-api',email:env.RESEND_API_KEY?'configured':'no-key',version:10,admin:true,auth:true,google:!!env.GOOGLE_CLIENT_ID,x:true,xPublic:!env.X_CLIENT_SECRET,xClientType:xType,facebook:!!(env.FB_APP_ID&&env.FB_APP_SECRET),riders:RIDERS.length,supabase:supabase.linked,supabaseTables:supabase.tables,database:supabase.database})}
+   return json(req,{ok:true,service:'jaika-api',email:env.RESEND_API_KEY?'configured':'no-key',version:11,admin:true,auth:true,google:!!env.GOOGLE_CLIENT_ID,x:true,xPublic:!env.X_CLIENT_SECRET,xClientType:xType,facebook:!!(env.FB_APP_ID&&env.FB_APP_SECRET),github:!!env.GITHUB_CLIENT_SECRET,riders:RIDERS.length,supabase:supabase.linked,supabaseTables:supabase.tables,database:supabase.database})}
   if(p==='/offers')return json(req,{offers:OFFERS});
   if(p==='/restaurants'&&req.method==='GET'){
    const q=(u.searchParams.get('q')||'').toLowerCase(),veg=u.searchParams.get('veg')==='1',
@@ -227,14 +235,14 @@ export default{async fetch(req,env){
    await env.DB.prepare('INSERT INTO customers(id,name,email,phone,pass_hash,salt,address,created_at) VALUES(?,?,?,?,?,?,?,?)')
     .bind(id,name,email,phone||null,await hashPass(pass,salt),salt,String(b.address||'').trim().slice(0,300),Date.now()).run();
    const token=await makeSession(env,id);
-   return json(req,{token,user:{id,name,email,phone,address:String(b.address||'').trim(),google:false,x:false,xUsername:'',facebook:false}},201);
+   return json(req,{token,user:{id,name,email,phone,address:String(b.address||'').trim(),google:false,x:false,xUsername:'',facebook:false,github:false,githubUsername:''}},201);
   }
   if(p==='/auth/login'&&req.method==='POST'){
    const b=await req.json().catch(()=>null);if(!b)return json(req,{error:'bad json'},400);
    const email=String(b.email||'').trim().toLowerCase(),pass=String(b.password||'');
    const c=await env.DB.prepare('SELECT * FROM customers WHERE email=?').bind(email).first();
    if(!c||!c.pass_hash||await hashPass(pass,c.salt)!==c.pass_hash)
-    return json(req,{error:c&&!c.pass_hash&&c.google_sub?'This account uses Google sign-in':c&&!c.pass_hash&&c.fb_id?'This account uses Facebook sign-in':'Wrong email or password'},401);
+    return json(req,{error:c&&!c.pass_hash&&c.google_sub?'This account uses Google sign-in':c&&!c.pass_hash&&c.fb_id?'This account uses Facebook sign-in':c&&!c.pass_hash&&c.github_id?'This account uses GitHub sign-in':'Wrong email or password'},401);
    const token=await makeSession(env,c.id);
    return json(req,{token,user:pubUser(c)});
   }
@@ -314,7 +322,7 @@ export default{async fetch(req,env){
    const row=state?await env.DB.prepare('SELECT * FROM oauth_states WHERE state_hash=? AND expires_at>?')
     .bind(await sha256hex(state),Date.now()).first():null;
    if(row)await env.DB.prepare('DELETE FROM oauth_states WHERE state_hash=?').bind(await sha256hex(state)).run();
-   const ret=row?row.return_url:'https://jaika-steel.vercel.app/';
+   const ret=row?row.return_url:'https://jaikafood.vercel.app/';
    if(u.searchParams.get('error'))return xRedirect(ret,{xerror:'X sign-in was cancelled'});
    if(!row||!code)return xRedirect(ret,{xerror:'X sign-in expired. Try again.'});
    const clientId=env.X_CLIENT_ID||X_CLIENT_ID_DEFAULT;
@@ -365,6 +373,90 @@ export default{async fetch(req,env){
    const token=await makeSession(env,c.id);
    return json(req,{token,user:pubUser(c)});
   }
+
+  // GitHub sign-in: start -> github.com authorize -> callback -> one-time login
+  // code -> /auth/github/complete. Needs GITHUB_CLIENT_SECRET on the Worker.
+  if(p==='/auth/github/start'&&req.method==='GET'){
+   const ret=validReturn(u.searchParams.get('return')||'');
+   if(!env.GITHUB_CLIENT_SECRET)return xRedirect(ret,{gherror:'GitHub sign-in is not set up yet. Use email or X for now.'});
+   const state=randStr(32);
+   await env.DB.prepare('DELETE FROM oauth_states WHERE expires_at<?').bind(Date.now()).run();
+   await env.DB.prepare('INSERT INTO oauth_states(state_hash,verifier,return_url,expires_at) VALUES(?,?,?,?)')
+    .bind(await sha256hex(state),'github',ret,Date.now()+10*60000).run();
+   const q=new URLSearchParams({client_id:env.GITHUB_CLIENT_ID||GITHUB_CLIENT_ID_DEFAULT,
+    redirect_uri:GITHUB_REDIRECT_URI,scope:'read:user user:email',state,allow_signup:'true'});
+   return new Response(null,{status:302,headers:{Location:'https://github.com/login/oauth/authorize?'+q}});
+  }
+  if(p==='/auth/github/callback'&&req.method==='GET'){
+   const state=u.searchParams.get('state')||'',code=u.searchParams.get('code')||'';
+   const row=state?await env.DB.prepare('SELECT * FROM oauth_states WHERE state_hash=? AND expires_at>?')
+    .bind(await sha256hex(state),Date.now()).first():null;
+   if(row)await env.DB.prepare('DELETE FROM oauth_states WHERE state_hash=?').bind(await sha256hex(state)).run();
+   const ret=row?row.return_url:'https://jaikafood.vercel.app/';
+   if(u.searchParams.get('error'))return xRedirect(ret,{gherror:'GitHub sign-in was cancelled'});
+   if(!row||row.verifier!=='github'||!code)return xRedirect(ret,{gherror:'GitHub sign-in expired. Try again.'});
+   if(!env.GITHUB_CLIENT_SECRET)return xRedirect(ret,{gherror:'GitHub sign-in is not set up yet. Use email or X for now.'});
+   let tok=null,tokErr='';
+   try{const r=await fetch('https://github.com/login/oauth/access_token',{method:'POST',
+     headers:{'Content-Type':'application/x-www-form-urlencoded',Accept:'application/json','User-Agent':'Jaika'},
+     body:new URLSearchParams({client_id:env.GITHUB_CLIENT_ID||GITHUB_CLIENT_ID_DEFAULT,
+      client_secret:env.GITHUB_CLIENT_SECRET,code,redirect_uri:GITHUB_REDIRECT_URI})});
+    tok=await r.json().catch(()=>null);
+    if(!r.ok||!tok||!tok.access_token)tokErr=(tok&&(tok.error_description||tok.error))||('GitHub token error '+r.status);
+   }catch(e){tokErr='Could not reach GitHub. Try again.'}
+   if(tokErr){
+    console.log('GitHub token exchange failed:',tokErr);
+    return xRedirect(ret,{gherror:'GitHub sign-in could not finish. Please try again.'});
+   }
+   const ghHeaders={Authorization:'Bearer '+tok.access_token,Accept:'application/vnd.github+json','User-Agent':'Jaika'};
+   let me=null;
+   try{const r=await fetch('https://api.github.com/user',{headers:ghHeaders});
+    if(r.ok)me=await r.json().catch(()=>null);
+   }catch(e){}
+   if(!me||!me.id)return xRedirect(ret,{gherror:'Could not read your GitHub profile. Try again.'});
+   let email=me.email?String(me.email).toLowerCase():null;
+   if(!email){
+    try{const r=await fetch('https://api.github.com/user/emails',{headers:ghHeaders});
+     const list=r.ok?await r.json().catch(()=>null):null;
+     if(Array.isArray(list)){
+      const pick=list.find(e=>e.primary&&e.verified)||list.find(e=>e.verified);
+      if(pick&&pick.email)email=String(pick.email).toLowerCase();
+     }
+    }catch(e){}
+   }
+   let c=await env.DB.prepare('SELECT * FROM customers WHERE github_id=? OR (? IS NOT NULL AND email=?)')
+    .bind(String(me.id),email,email).first();
+   if(!c){
+    const id='cu'+Date.now().toString(36)+toHex(crypto.getRandomValues(new Uint8Array(4)));
+    await env.DB.prepare('INSERT INTO customers(id,name,email,phone,pass_hash,salt,address,google_sub,x_id,x_username,fb_id,github_id,github_username,created_at) VALUES(?,?,?,NULL,NULL,NULL,?,NULL,NULL,NULL,NULL,?,?,?)')
+     .bind(id,String(me.name||me.login||'GitHub user').slice(0,80),email,'',String(me.id),String(me.login||''),Date.now()).run();
+    c=await env.DB.prepare('SELECT * FROM customers WHERE id=?').bind(id).first();
+   }else{
+    await env.DB.prepare('UPDATE customers SET github_id=?,github_username=? WHERE id=?')
+     .bind(String(me.id),String(me.login||c.github_username||''),c.id).run();
+    if(email&&!c.email){
+     try{await env.DB.prepare('UPDATE customers SET email=? WHERE id=?').bind(email,c.id).run()}catch(e){}
+    }
+    c=await env.DB.prepare('SELECT * FROM customers WHERE id=?').bind(c.id).first();
+   }
+   const loginCode=randStr(32);
+   await env.DB.prepare('DELETE FROM oauth_login_codes WHERE expires_at<?').bind(Date.now()).run();
+   await env.DB.prepare('INSERT INTO oauth_login_codes(code_hash,customer_id,expires_at) VALUES(?,?,?)')
+    .bind(await sha256hex(loginCode),c.id,Date.now()+5*60000).run();
+   return xRedirect(ret,{ghlogin:loginCode});
+  }
+  if(p==='/auth/github/complete'&&req.method==='POST'){
+   const b=await req.json().catch(()=>null);
+   const code=String((b&&b.code)||'');if(!code)return json(req,{error:'missing GitHub login code'},400);
+   const row=await env.DB.prepare('SELECT * FROM oauth_login_codes WHERE code_hash=? AND expires_at>?')
+    .bind(await sha256hex(code),Date.now()).first();
+   if(!row)return json(req,{error:'GitHub sign-in expired. Try again.'},401);
+   await env.DB.prepare('DELETE FROM oauth_login_codes WHERE code_hash=?').bind(await sha256hex(code)).run();
+   const c=await env.DB.prepare('SELECT * FROM customers WHERE id=?').bind(row.customer_id).first();
+   if(!c)return json(req,{error:'account not found'},404);
+   const token=await makeSession(env,c.id);
+   return json(req,{token,user:pubUser(c)});
+  }
   if(p==='/auth/me'&&req.method==='GET'){
    const c=await authUser(req,env);if(!c)return json(req,{error:'not signed in'},401);
    return json(req,{user:pubUser(c)});
@@ -382,7 +474,7 @@ export default{async fetch(req,env){
    if(name.length<3)return json(req,{error:'Enter your full name'},400);
    if(phone&&!/^[6-9]\d{9}$/.test(phone))return json(req,{error:'Enter a valid 10-digit mobile number'},400);
    await env.DB.prepare('UPDATE customers SET name=?,address=?,phone=? WHERE id=?').bind(name,address,phone||null,c.id).run();
-   return json(req,{user:{id:c.id,name,email:c.email||'',phone,address,google:!!c.google_sub,x:!!c.x_id,xUsername:c.x_username||'',facebook:!!c.fb_id}});
+   return json(req,{user:{id:c.id,name,email:c.email||'',phone,address,google:!!c.google_sub,x:!!c.x_id,xUsername:c.x_username||'',facebook:!!c.fb_id,github:!!c.github_id,githubUsername:c.github_username||''}});
   }
   if(p==='/auth/orders'&&req.method==='GET'){
    const c=await authUser(req,env);if(!c)return json(req,{error:'not signed in'},401);
