@@ -110,11 +110,62 @@ async function init(env){
 }
 async function notifyEmail(env,o,rest,lines){
  if(!env.RESEND_API_KEY)return 'skipped-no-key';
- const text=`New Jaika order ${o.id} from ${rest?rest.name:''}\n\n${lines}\n\nSubtotal: Rs.${o.subtotal}\nDiscount: -Rs.${o.discount}${o.promo?' ('+o.promo+')':''}\nDelivery: Rs.${o.delivery}\nTotal: Rs.${o.total}\nPayment: ${o.pay}\n\nName: ${o.name}\nMobile: ${o.phone}\nAddress: ${o.addr}\nTime: ${new Date(o.placedAt).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'})} IST`;
+ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ const when=new Date(o.placedAt).toLocaleString('en-IN',{timeZone:'Asia/Kolkata',day:'numeric',month:'short',year:'numeric',hour:'numeric',minute:'2-digit',hour12:true});
+ const itemRows=String(lines||'').split('\n').filter(Boolean).map(line=>{
+  const m=line.match(/^(.*) x (\d+) = Rs\.(\d+)$/);
+  const name=m?m[1]:line,qty=m?m[2]:'',amt=m?m[3]:'';
+  return `<tr><td style="padding:12px 0;border-bottom:1px solid #f0f0f5"><span style="display:inline-block;background:#e8f8ee;color:#1c7c43;font-size:11px;font-weight:700;padding:2px 7px;border-radius:4px;margin-right:8px">ITEM</span><span style="font-size:15px;color:#1c1c28;font-weight:600">${esc(name)}</span>${qty?`<span style="color:#69697a;font-size:13px"> &times; ${esc(qty)}</span>`:''}</td><td align="right" style="padding:12px 0;border-bottom:1px solid #f0f0f5;font-size:15px;color:#1c1c28;font-weight:600;white-space:nowrap">${amt?'&#8377;'+esc(amt):''}</td></tr>`;
+ }).join('');
+ const billRow=(label,value,bold,color)=>`<tr><td style="padding:5px 0;font-size:14px;color:${color||'#69697a'};${bold?'font-weight:700;color:#1c1c28;font-size:16px':''}">${label}</td><td align="right" style="padding:5px 0;font-size:14px;color:${color||'#1c1c28'};${bold?'font-weight:800;font-size:17px':''}">${value}</td></tr>`;
+ const html=`<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>
+<body style="margin:0;padding:0;background:#f4f4f8;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f4f4f8;padding:24px 12px"><tr><td align="center">
+<table role="presentation" width="600" cellpadding="0" cellspacing="0" style="max-width:600px;width:100%;background:#ffffff;border-radius:16px;overflow:hidden;box-shadow:0 4px 24px rgba(28,28,40,.08)">
+<tr><td style="background:#e23744;padding:28px 32px">
+ <div style="font-size:30px;font-weight:800;color:#ffffff;letter-spacing:-.5px">Jaika</div>
+ <div style="font-size:15px;color:#ffd9dc;margin-top:4px">New order received</div>
+</td></tr>
+<tr><td style="padding:28px 32px 8px">
+ <div style="display:inline-block;background:#e8f8ee;color:#1c7c43;font-size:12px;font-weight:700;padding:5px 12px;border-radius:999px">&#10003; ORDER PLACED</div>
+ <h1 style="margin:14px 0 6px;font-size:24px;line-height:1.25;color:#1c1c28">Order ${esc(o.id)}</h1>
+ <p style="margin:0;font-size:14px;line-height:1.6;color:#69697a">From <strong style="color:#1c1c28">${esc(rest?rest.name:'Jaika')}</strong>${rest&&rest.area?' &middot; '+esc(rest.area):''}<br>${esc(when)} IST</p>
+</td></tr>
+<tr><td style="padding:18px 32px 4px">
+ <div style="font-size:12px;font-weight:800;letter-spacing:1.2px;color:#9c9cae;margin-bottom:4px">ORDER SUMMARY</div>
+ <table role="presentation" width="100%" cellpadding="0" cellspacing="0">${itemRows}</table>
+</td></tr>
+<tr><td style="padding:16px 32px 4px">
+ <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#fafafa;border:1px solid #f0f0f5;border-radius:12px;padding:14px 18px">
+  ${billRow('Subtotal','&#8377;'+esc(o.subtotal))}
+  ${o.discount?billRow('Discount'+(o.promo?' ('+esc(o.promo)+')':''),'-&#8377;'+esc(o.discount),false,'#1c7c43'):''}
+  ${billRow('Delivery fee',o.delivery?'&#8377;'+esc(o.delivery):'FREE',false,o.delivery?'':'#1c7c43')}
+  <tr><td colspan="2" style="border-top:1px dashed #d9d9e3;padding-top:8px"></td></tr>
+  ${billRow('Total to collect','&#8377;'+esc(o.total),true)}
+  ${billRow('Payment',esc(o.pay))}
+ </table>
+</td></tr>
+<tr><td style="padding:20px 32px 4px">
+ <div style="font-size:12px;font-weight:800;letter-spacing:1.2px;color:#9c9cae;margin-bottom:10px">DELIVER TO</div>
+ <div style="font-size:16px;font-weight:700;color:#1c1c28">${esc(o.name)}</div>
+ <div style="font-size:14px;line-height:1.65;color:#69697a;margin-top:4px">${esc(o.addr)}<br><a href="tel:+91${esc(o.phone)}" style="color:#e23744;text-decoration:none;font-weight:700">&#128222; +91 ${esc(o.phone)}</a></div>
+</td></tr>
+<tr><td style="padding:24px 32px 30px">
+ <a href="https://jaikafood.vercel.app/admin/" style="display:block;text-align:center;background:#e23744;color:#ffffff;font-size:16px;font-weight:700;text-decoration:none;padding:15px 24px;border-radius:12px">Open Jaika Admin</a>
+ <a href="https://jaikafood.vercel.app/" style="display:block;text-align:center;color:#e23744;font-size:14px;font-weight:700;text-decoration:none;padding:14px 24px 0">Track order ${esc(o.id)} on Jaika</a>
+</td></tr>
+<tr><td style="background:#1c1c28;padding:22px 32px;text-align:center">
+ <div style="font-size:16px;font-weight:800;color:#ffffff">Jaika</div>
+ <div style="font-size:12px;line-height:1.7;color:#9c9cae;margin-top:5px">Order food online in Assam<br><a href="https://jaikafood.vercel.app/" style="color:#ffffff;text-decoration:none">jaikafood.vercel.app</a> &middot; by ANEK</div>
+</td></tr>
+</table>
+<div style="font-size:11px;color:#9c9cae;padding:16px 8px 0">This is an automatic order notification from Jaika.</div>
+</td></tr></table></body></html>`;
+ const text=`New Jaika order ${o.id} from ${rest?rest.name:''}\n\n${lines}\n\nSubtotal: Rs.${o.subtotal}\nDiscount: -Rs.${o.discount}${o.promo?' ('+o.promo+')':''}\nDelivery: Rs.${o.delivery}\nTotal: Rs.${o.total}\nPayment: ${o.pay}\n\nName: ${o.name}\nMobile: ${o.phone}\nAddress: ${o.addr}\nTime: ${when} IST\nAdmin: https://jaikafood.vercel.app/admin/`;
  try{const r=await fetch('https://api.resend.com/emails',{method:'POST',
   headers:{'Authorization':'Bearer '+env.RESEND_API_KEY,'Content-Type':'application/json'},
   body:JSON.stringify({from:env.EMAIL_FROM||'Jaika <jaika@sauravhhh.com>',to:[env.EMAIL_TO||'thesaurabhsaha@gmail.com'],
-   subject:`New Jaika order ${o.id} - Rs.${o.total}`,text})});
+   subject:`New Jaika order ${o.id} - Rs.${o.total}`,html,text})});
   return r.ok?'sent':'failed-'+r.status}catch(e){return 'failed'}
 }
 const pubOrder=r=>({id:r.id,restaurant_id:r.restaurant_id,items:JSON.parse(r.items),name:r.name,pay:r.pay,
