@@ -148,9 +148,7 @@ section{margin:34px 0;padding-bottom:6px;border-bottom:1px solid #eef0ee}.panel{
 <p>© 2026 Jaika. Fresh food, ordered locally in Assam.</p></div></footer>
 <script>
 const API='https://jaika-api.saurabhh.workers.dev';
-const FALLBACK={"restaurants": [{"id": "pakghar", "name": "Pakghar Assamese Kitchen", "cuisine": "Assamese, Thali", "area": "Morigaon Town Centre", "rating": 4.3, "ratings": 187, "time": 28, "dist": 1.2, "cost": 350, "offer": "50% OFF up to \u20b9100", "emo": "\ud83c\udf5b", "color": "#0a7a45", "veg": 0}, {"id": "juti", "name": "Juti Home Kitchen", "cuisine": "Home Food, Assamese", "area": "Bhuragaon Bazaar", "rating": 4.6, "ratings": 93, "time": 22, "dist": 0.8, "cost": 300, "offer": "Free delivery", "emo": "\ud83c\udfe0", "color": "#f2762e", "veg": 0}, {"id": "momoadda", "name": "Momo Adda", "cuisine": "Momos, Fast Food, Chinese", "area": "Jagiroad Station Rd", "rating": 4.1, "ratings": 412, "time": 18, "dist": 1.5, "cost": 250, "offer": "Buy 1 Get 1 Free", "emo": "\ud83e\udd5f", "color": "#d63a2f", "veg": 0}, {"id": "sattvik", "name": "Sattvik Pure Veg", "cuisine": "North Indian, Pure Veg", "area": "College Road", "rating": 4.4, "ratings": 268, "time": 25, "dist": 2.1, "cost": 400, "offer": "30% OFF up to \u20b975", "emo": "\ud83e\udd57", "color": "#2e9e4f", "veg": 1}, {"id": "biryanihut", "name": "Biryani Hut", "cuisine": "Biryani, Mughlai, Rolls", "area": "NH-27 Crossing", "rating": 3.9, "ratings": 537, "time": 32, "dist": 2.8, "cost": 450, "offer": "\u20b9100 OFF above \u20b9399", "emo": "\ud83c\udf57", "color": "#8a4b12", "veg": 0}, {"id": "mitha", "name": "Mitha Mukh Sweets & Chai", "cuisine": "Sweets, Snacks, Tea", "area": "Dhing Road", "rating": 4.5, "ratings": 76, "time": 15, "dist": 0.6, "cost": 200, "offer": "Free delivery", "emo": "\ud83c\udf6e", "color": "#c2185b", "veg": 1}], "menu": [{"id": "thali", "restaurant_id": "pakghar", "name": "Assamese Veg Thali", "cat": "Thali", "price": 149, "desc": "Rice, dal, sabzi, pitika, pickle and papad.", "emo": "\ud83c\udf5b", "veg": 1, "bestseller": 1, "rating": 4.4}, {"id": "chicken", "restaurant_id": "pakghar", "name": "Chicken Curry Meal", "cat": "Thali", "price": 219, "desc": "Home-style chicken curry with steamed rice.", "emo": "\ud83c\udf57", "veg": 0, "bestseller": 1, "rating": 4.2}, {"id": "fish", "restaurant_id": "pakghar", "name": "Masor Tenga Meal", "cat": "Thali", "price": 249, "desc": "Tangy Assamese fish curry with rice.", "emo": "\ud83d\udc1f", "veg": 0, "bestseller": 0, "rating": 4.1}, {"id": "duck", "restaurant_id": "pakghar", "name": "Duck Curry with Rice", "cat": "Special", "price": 349, "desc": "Slow-cooked duck, Assamese spices.", "emo": "\ud83e\udd86", "veg": 0, "bestseller": 0, "rating": 4.6}, {"id": "khar", "restaurant_id": "juti", "name": "Khar Thali", "cat": "Thali", "price": 129, "desc": "Traditional khar, dal, sabzi and rice.", "emo": "\ud83c\udf5a", "veg": 1, "bestseller": 1, "rating": 4.7}, {"id": "pork", "restaurant_id": "juti", "name": "Pork with Lai Xaak", "cat": "Special", "price": 279, "desc": "Smoked pork with mustard greens.", "emo": "\ud83c\udf56", "veg": 0, "bestseller": 1, "rating": 4.5}, {"id": "aloopitika", "restaurant_id": "juti", "name": "Aloo Pitika Meal", "cat": "Thali", "price": 119, "desc": "Mashed potato pitika, dal and rice.", "emo": "\ud83e\udd54", "veg": 1, "bestseller": 0, "rating": 4.3}, {"id": "pitha", "restaurant_id": "juti", "name": "Pitha Platter", "cat": "Snacks & Sweets", "price": 89, "desc": "Traditional Assamese pitha, fresh made.", "emo": "\ud83c\udf58", "veg": 1, "bestseller": 0, "rating": 4.0}, {"id": "momo", "restaurant_id": "momoadda", "name": "Chicken Momos (8 pc)", "cat": "Momos", "price": 129, "desc": "Steamed momos with spicy chutney.", "emo": "\ud83e\udd5f", "veg": 0, "bestseller": 1, "rating": 4.4}, {"id": "vegmomo", "restaurant_id": "momoadda", "name": "Veg Momos (8 pc)", "cat": "Momos", "price": 99, "desc": "Cabbage-carrot momos, spicy chutney.", "emo": "\ud83e\udd5f", "veg": 1, "bestseller": 0, "rating": 3.9}, {"id": "chow", "restaurant_id": "momoadda", "name": "Veg Chowmein", "cat": "Chinese", "price": 99, "desc": "Wok-tossed noodles with fresh vegetables.", "emo": "\ud83c\udf5c", "veg": 1, "bestseller": 1, "rating": 4.1}, {"id": "hakka", "restaurant_id": "momoadda", "name": "Chicken Hakka Noodles", "cat": "Chinese", "price": 149, "desc": "Smoky wok noodles, chicken strips.", "emo": "\ud83c\udf5d", "veg": 0, "bestseller": 0, "rating": 4.2}, {"id": "paneer", "restaurant_id": "sattvik", "name": "Paneer Butter Masala", "cat": "Main Course", "price": 199, "desc": "Creamy tomato gravy, soft paneer.", "emo": "\ud83e\uddc0", "veg": 1, "bestseller": 1, "rating": 4.5}, {"id": "dalmakhani", "restaurant_id": "sattvik", "name": "Dal Makhani + Naan", "cat": "Main Course", "price": 179, "desc": "Black dal simmered overnight, butter naan.", "emo": "\ud83e\uded3", "veg": 1, "bestseller": 0, "rating": 4.3}, {"id": "vegbiryani", "restaurant_id": "sattvik", "name": "Veg Dum Biryani", "cat": "Biryani", "price": 169, "desc": "Layered basmati, raita and mirchi salan.", "emo": "\ud83c\udf5a", "veg": 1, "bestseller": 1, "rating": 4.0}, {"id": "chole", "restaurant_id": "sattvik", "name": "Chole Bhature", "cat": "Snacks", "price": 129, "desc": "Amritsari chole, fluffy bhature.", "emo": "\ud83c\udf5b", "veg": 1, "bestseller": 0, "rating": 4.2}, {"id": "chbiryani", "restaurant_id": "biryanihut", "name": "Chicken Dum Biryani", "cat": "Biryani", "price": 229, "desc": "Seeraga samba rice, mirchi salan, raita.", "emo": "\ud83c\udf57", "veg": 0, "bestseller": 1, "rating": 4.3}, {"id": "mutbiryani", "restaurant_id": "biryanihut", "name": "Mutton Biryani", "cat": "Biryani", "price": 329, "desc": "Tender mutton layered with basmati.", "emo": "\ud83c\udf56", "veg": 0, "bestseller": 1, "rating": 4.6}, {"id": "roll", "restaurant_id": "biryanihut", "name": "Egg Roll", "cat": "Rolls", "price": 79, "desc": "Flaky paratha, egg, onion and sauce.", "emo": "\ud83c\udf2f", "veg": 0, "bestseller": 0, "rating": 3.8}, {"id": "chroll", "restaurant_id": "biryanihut", "name": "Chicken Kathi Roll", "cat": "Rolls", "price": 139, "desc": "Charred chicken, mint mayo, paratha.", "emo": "\ud83c\udf2f", "veg": 0, "bestseller": 0, "rating": 4.1}, {"id": "doi", "restaurant_id": "mitha", "name": "Mishti Doi", "cat": "Sweets", "price": 69, "desc": "Sweet curd cup, chilled.", "emo": "\ud83c\udf6e", "veg": 1, "bestseller": 1, "rating": 4.6}, {"id": "chai", "restaurant_id": "mitha", "name": "Masala Chai", "cat": "Tea", "price": 39, "desc": "Strong spiced tea, 200 ml.", "emo": "\u2615", "veg": 1, "bestseller": 1, "rating": 4.4}, {"id": "rosogolla", "restaurant_id": "mitha", "name": "Rosogolla (4 pc)", "cat": "Sweets", "price": 89, "desc": "Soft spongy rosogolla.", "emo": "\ud83c\udf61", "veg": 1, "bestseller": 0, "rating": 4.2}, {"id": "singara", "restaurant_id": "mitha", "name": "Singara (2 pc)", "cat": "Snacks", "price": 49, "desc": "Crisp potato singara with chutney.", "emo": "\ud83e\udd5f", "veg": 1, "bestseller": 0, "rating": 3.9}]};
-const LEGACY_AREA_MAP={'Christian Basti':'Morigaon Town Centre','Ganeshguri':'Bhuragaon Bazaar','Zoo Road':'Jagiroad Station Rd','Paltan Bazaar':'College Road','Fancy Bazaar':'NH-27 Crossing','Ulubari':'Dhing Road'};
-const normRest=r=>r&&LEGACY_AREA_MAP[r.area]?{...r,area:LEGACY_AREA_MAP[r.area]}:r;
+const FALLBACK={"restaurants": [{"id": "pakghar", "name": "Pakghar Assamese Kitchen", "cuisine": "Assamese, Thali", "area": "Christian Basti", "rating": 4.3, "ratings": 187, "time": 28, "dist": 1.2, "cost": 350, "offer": "50% OFF up to \u20b9100", "emo": "\ud83c\udf5b", "color": "#0a7a45", "veg": 0}, {"id": "juti", "name": "Juti Home Kitchen", "cuisine": "Home Food, Assamese", "area": "Ganeshguri", "rating": 4.6, "ratings": 93, "time": 22, "dist": 0.8, "cost": 300, "offer": "Free delivery", "emo": "\ud83c\udfe0", "color": "#f2762e", "veg": 0}, {"id": "momoadda", "name": "Momo Adda", "cuisine": "Momos, Fast Food, Chinese", "area": "Zoo Road", "rating": 4.1, "ratings": 412, "time": 18, "dist": 1.5, "cost": 250, "offer": "Buy 1 Get 1 Free", "emo": "\ud83e\udd5f", "color": "#d63a2f", "veg": 0}, {"id": "sattvik", "name": "Sattvik Pure Veg", "cuisine": "North Indian, Pure Veg", "area": "Paltan Bazaar", "rating": 4.4, "ratings": 268, "time": 25, "dist": 2.1, "cost": 400, "offer": "30% OFF up to \u20b975", "emo": "\ud83e\udd57", "color": "#2e9e4f", "veg": 1}, {"id": "biryanihut", "name": "Biryani Hut", "cuisine": "Biryani, Mughlai, Rolls", "area": "Fancy Bazaar", "rating": 3.9, "ratings": 537, "time": 32, "dist": 2.8, "cost": 450, "offer": "\u20b9100 OFF above \u20b9399", "emo": "\ud83c\udf57", "color": "#8a4b12", "veg": 0}, {"id": "mitha", "name": "Mitha Mukh Sweets & Chai", "cuisine": "Sweets, Snacks, Tea", "area": "Ulubari", "rating": 4.5, "ratings": 76, "time": 15, "dist": 0.6, "cost": 200, "offer": "Free delivery", "emo": "\ud83c\udf6e", "color": "#c2185b", "veg": 1}], "menu": [{"id": "thali", "restaurant_id": "pakghar", "name": "Assamese Veg Thali", "cat": "Thali", "price": 149, "desc": "Rice, dal, sabzi, pitika, pickle and papad.", "emo": "\ud83c\udf5b", "veg": 1, "bestseller": 1, "rating": 4.4}, {"id": "chicken", "restaurant_id": "pakghar", "name": "Chicken Curry Meal", "cat": "Thali", "price": 219, "desc": "Home-style chicken curry with steamed rice.", "emo": "\ud83c\udf57", "veg": 0, "bestseller": 1, "rating": 4.2}, {"id": "fish", "restaurant_id": "pakghar", "name": "Masor Tenga Meal", "cat": "Thali", "price": 249, "desc": "Tangy Assamese fish curry with rice.", "emo": "\ud83d\udc1f", "veg": 0, "bestseller": 0, "rating": 4.1}, {"id": "duck", "restaurant_id": "pakghar", "name": "Duck Curry with Rice", "cat": "Special", "price": 349, "desc": "Slow-cooked duck, Assamese spices.", "emo": "\ud83e\udd86", "veg": 0, "bestseller": 0, "rating": 4.6}, {"id": "khar", "restaurant_id": "juti", "name": "Khar Thali", "cat": "Thali", "price": 129, "desc": "Traditional khar, dal, sabzi and rice.", "emo": "\ud83c\udf5a", "veg": 1, "bestseller": 1, "rating": 4.7}, {"id": "pork", "restaurant_id": "juti", "name": "Pork with Lai Xaak", "cat": "Special", "price": 279, "desc": "Smoked pork with mustard greens.", "emo": "\ud83c\udf56", "veg": 0, "bestseller": 1, "rating": 4.5}, {"id": "aloopitika", "restaurant_id": "juti", "name": "Aloo Pitika Meal", "cat": "Thali", "price": 119, "desc": "Mashed potato pitika, dal and rice.", "emo": "\ud83e\udd54", "veg": 1, "bestseller": 0, "rating": 4.3}, {"id": "pitha", "restaurant_id": "juti", "name": "Pitha Platter", "cat": "Snacks & Sweets", "price": 89, "desc": "Traditional Assamese pitha, fresh made.", "emo": "\ud83c\udf58", "veg": 1, "bestseller": 0, "rating": 4.0}, {"id": "momo", "restaurant_id": "momoadda", "name": "Chicken Momos (8 pc)", "cat": "Momos", "price": 129, "desc": "Steamed momos with spicy chutney.", "emo": "\ud83e\udd5f", "veg": 0, "bestseller": 1, "rating": 4.4}, {"id": "vegmomo", "restaurant_id": "momoadda", "name": "Veg Momos (8 pc)", "cat": "Momos", "price": 99, "desc": "Cabbage-carrot momos, spicy chutney.", "emo": "\ud83e\udd5f", "veg": 1, "bestseller": 0, "rating": 3.9}, {"id": "chow", "restaurant_id": "momoadda", "name": "Veg Chowmein", "cat": "Chinese", "price": 99, "desc": "Wok-tossed noodles with fresh vegetables.", "emo": "\ud83c\udf5c", "veg": 1, "bestseller": 1, "rating": 4.1}, {"id": "hakka", "restaurant_id": "momoadda", "name": "Chicken Hakka Noodles", "cat": "Chinese", "price": 149, "desc": "Smoky wok noodles, chicken strips.", "emo": "\ud83c\udf5d", "veg": 0, "bestseller": 0, "rating": 4.2}, {"id": "paneer", "restaurant_id": "sattvik", "name": "Paneer Butter Masala", "cat": "Main Course", "price": 199, "desc": "Creamy tomato gravy, soft paneer.", "emo": "\ud83e\uddc0", "veg": 1, "bestseller": 1, "rating": 4.5}, {"id": "dalmakhani", "restaurant_id": "sattvik", "name": "Dal Makhani + Naan", "cat": "Main Course", "price": 179, "desc": "Black dal simmered overnight, butter naan.", "emo": "\ud83e\uded3", "veg": 1, "bestseller": 0, "rating": 4.3}, {"id": "vegbiryani", "restaurant_id": "sattvik", "name": "Veg Dum Biryani", "cat": "Biryani", "price": 169, "desc": "Layered basmati, raita and mirchi salan.", "emo": "\ud83c\udf5a", "veg": 1, "bestseller": 1, "rating": 4.0}, {"id": "chole", "restaurant_id": "sattvik", "name": "Chole Bhature", "cat": "Snacks", "price": 129, "desc": "Amritsari chole, fluffy bhature.", "emo": "\ud83c\udf5b", "veg": 1, "bestseller": 0, "rating": 4.2}, {"id": "chbiryani", "restaurant_id": "biryanihut", "name": "Chicken Dum Biryani", "cat": "Biryani", "price": 229, "desc": "Seeraga samba rice, mirchi salan, raita.", "emo": "\ud83c\udf57", "veg": 0, "bestseller": 1, "rating": 4.3}, {"id": "mutbiryani", "restaurant_id": "biryanihut", "name": "Mutton Biryani", "cat": "Biryani", "price": 329, "desc": "Tender mutton layered with basmati.", "emo": "\ud83c\udf56", "veg": 0, "bestseller": 1, "rating": 4.6}, {"id": "roll", "restaurant_id": "biryanihut", "name": "Egg Roll", "cat": "Rolls", "price": 79, "desc": "Flaky paratha, egg, onion and sauce.", "emo": "\ud83c\udf2f", "veg": 0, "bestseller": 0, "rating": 3.8}, {"id": "chroll", "restaurant_id": "biryanihut", "name": "Chicken Kathi Roll", "cat": "Rolls", "price": 139, "desc": "Charred chicken, mint mayo, paratha.", "emo": "\ud83c\udf2f", "veg": 0, "bestseller": 0, "rating": 4.1}, {"id": "doi", "restaurant_id": "mitha", "name": "Mishti Doi", "cat": "Sweets", "price": 69, "desc": "Sweet curd cup, chilled.", "emo": "\ud83c\udf6e", "veg": 1, "bestseller": 1, "rating": 4.6}, {"id": "chai", "restaurant_id": "mitha", "name": "Masala Chai", "cat": "Tea", "price": 39, "desc": "Strong spiced tea, 200 ml.", "emo": "\u2615", "veg": 1, "bestseller": 1, "rating": 4.4}, {"id": "rosogolla", "restaurant_id": "mitha", "name": "Rosogolla (4 pc)", "cat": "Sweets", "price": 89, "desc": "Soft spongy rosogolla.", "emo": "\ud83c\udf61", "veg": 1, "bestseller": 0, "rating": 4.2}, {"id": "singara", "restaurant_id": "mitha", "name": "Singara (2 pc)", "cat": "Snacks", "price": 49, "desc": "Crisp potato singara with chutney.", "emo": "\ud83e\udd5f", "veg": 1, "bestseller": 0, "rating": 3.9}]};
 const OFFERS=[{code:'JAIKA50',title:'50% OFF up to ₹100',desc:'On orders above ₹199',type:'percent',value:50,cap:100,min:199},
 {code:'FREEDEL',title:'Free delivery',desc:'On orders above ₹149',type:'freedel',value:0,cap:30,min:149},
 {code:'FIRST100',title:'₹100 OFF',desc:'On orders above ₹399',type:'flat',value:100,cap:100,min:399}];
@@ -167,8 +165,8 @@ function totals(){const sub=subtotal(),freeStore=storeHasFreeDelivery(cart.rest)
  if(promo&&sub>=promo.min){if(promo.type==='percent')disc=Math.min(promo.cap,Math.floor(sub*promo.value/100));
   else if(promo.type==='flat')disc=promo.value;else if(promo.type==='freedel')del=0}
  return{sub,del,disc,freeStore,total:sub-disc+del}}
-async function loadData(){try{const r=await fetch(API+'/restaurants');if(r.ok){const d=await r.json();if(d.restaurants&&d.restaurants.length)RESTS=d.restaurants.map(normRest)}}catch(e){}
- if(window.JaikaLocations)window.JaikaLocations.sync();renderCats();renderRests()}
+async function loadData(){try{const r=await fetch(API+'/restaurants');if(r.ok){const d=await r.json();if(d.restaurants&&d.restaurants.length)RESTS=d.restaurants}}catch(e){}
+ renderCats();renderRests()}
 const FOOD_IMG={"pakghar": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/6e/Assamese_Thali.jpg/960px-Assamese_Thali.jpg", "juti": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b9/Assamese_Veg_Thali.jpg/960px-Assamese_Veg_Thali.jpg", "momoadda": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/95/Chicken_Momo-MB46.jpg/960px-Chicken_Momo-MB46.jpg", "sattvik": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/9e/Paneer_butter_masala_gravy.jpg/960px-Paneer_butter_masala_gravy.jpg", "biryanihut": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/5a/%22Hyderabadi_Dum_Biryani%22.jpg/960px-%22Hyderabadi_Dum_Biryani%22.jpg", "mitha": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/53/Bengali_Sponge_Roshogolla_in_date_palm_jaggery_syrup.jpg/960px-Bengali_Sponge_Roshogolla_in_date_palm_jaggery_syrup.jpg", "thali": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b9/Assamese_Veg_Thali.jpg/960px-Assamese_Veg_Thali.jpg", "chicken": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/28/Chicken_curry_rice_-_Milk_No_Sugar.jpg/960px-Chicken_curry_rice_-_Milk_No_Sugar.jpg", "fish": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/54/Masor_Tenga.jpg/960px-Masor_Tenga.jpg", "duck": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/2e/Friday_dinner_-_Curry_chicken_with_bell_peppers_and_rice_-_02.jpg/960px-Friday_dinner_-_Curry_chicken_with_bell_peppers_and_rice_-_02.jpg", "khar": "https://upload.wikimedia.org/wikipedia/commons/9/99/Khar_of_Assam.jpg", "pork": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e6/Birthday_party_thali_-_Pulao%2C_chana_dal%2C_pork_with_potato_curry%2C_pork_stir-fried_with_lai_sak_%28mustard_greens%29_and_onion%2C_crispy_potato_fries%2C_brinjal_dipped_in_besan_batter_fry%2C_green_chutney%2C_and_mango_achaar.jpg/960px-thumbnail.jpg", "aloopitika": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/12/Kumol_Saul_with_Aloo_Pitika.jpg/960px-Kumol_Saul_with_Aloo_Pitika.jpg", "pitha": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/1b/Pitha_for_Wedding-_Pakan%2C_Patishapta%2C_Bharandash.jpg/960px-Pitha_for_Wedding-_Pakan%2C_Patishapta%2C_Bharandash.jpg", "momo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/95/Chicken_Momo-MB46.jpg/960px-Chicken_Momo-MB46.jpg", "vegmomo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a1/Momo_nepal.jpg/960px-Momo_nepal.jpg", "chow": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8a/Indian_Veg_Chowmein.jpg/960px-Indian_Veg_Chowmein.jpg", "hakka": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a6/Homemade_Chow_mein_with_shrimps_and_meat_with_a_choy_and_Choung.jpg/960px-Homemade_Chow_mein_with_shrimps_and_meat_with_a_choy_and_Choung.jpg", "paneer": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/10/Popular_Indian_dish%2C_Paneer_Butter_Masala.jpg/960px-Popular_Indian_dish%2C_Paneer_Butter_Masala.jpg", "dalmakhani": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7d/Daal_makhani_with_Naan_and_Jeera_rice.jpg/960px-Daal_makhani_with_Naan_and_Jeera_rice.jpg", "vegbiryani": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/09/Vegetable_Biryani_IMG_001.jpg/960px-Vegetable_Biryani_IMG_001.jpg", "chole": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/9e/Chole_Bhature_from_Nagpur.JPG/960px-Chole_Bhature_from_Nagpur.JPG", "chbiryani": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/5b/Chicken_biriyani-_My_cafe_restaurant_-_Meghalaya_DSC_009.jpg/960px-Chicken_biriyani-_My_cafe_restaurant_-_Meghalaya_DSC_009.jpg", "mutbiryani": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/23/A_home_made_plate_of_mutton_biryani_served_with_chicken_kassa_cooked_in_the_bengali_style.jpg/960px-A_home_made_plate_of_mutton_biryani_served_with_chicken_kassa_cooked_in_the_bengali_style.jpg", "roll": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/fc/Kolkata_Rolls.jpg/960px-Kolkata_Rolls.jpg", "chroll": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a8/Chicken-kathi-roll-recipe.jpg/960px-Chicken-kathi-roll-recipe.jpg", "doi": "https://upload.wikimedia.org/wikipedia/commons/3/34/Mishti_Doi.jpg", "chai": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/6a/Masala_Chai.jpg/960px-Masala_Chai.jpg", "rosogolla": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/53/Bengali_Sponge_Roshogolla_in_date_palm_jaggery_syrup.jpg/960px-Bengali_Sponge_Roshogolla_in_date_palm_jaggery_syrup.jpg", "singara": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c4/Samosas%2C_snack_food_at_Wikipedia%27s_16th_Birthday_celebration_in_Chittagong_%2801%29.jpg/960px-Samosas%2C_snack_food_at_Wikipedia%27s_16th_Birthday_celebration_in_Chittagong_%2801%29.jpg"};
 function foodImg(id,alt,cls){const u=FOOD_IMG[id];return u?'<img class="'+(cls||'foodimg')+'" src="'+u+'" alt="'+esc(alt||'')+'" loading="lazy" onerror="this.remove()">':''}
 function renderOffers(){$('offerStrip').innerHTML=OFFERS.map(o=>'<button type="button" class="offer" data-copy-offer="'+o.code+'" aria-label="Copy coupon '+o.code+' — '+esc(o.title)+'"><b>'+o.title+'</b><span>'+o.desc+'</span><br><code>'+o.code+'</code></button>').join('');
@@ -209,8 +207,7 @@ function addDish(restId,id,delta){
  saveCart();renderCart();if(curRest)renderMenu();renderRests()}
 async function openRest(id){curRest=id;menuCat='All';
  try{const r=await fetch(API+'/restaurants/'+id);if(r.ok){const d=await r.json();MENUS[id]=d.menu;
-  const i=RESTS.findIndex(x=>x.id===id);if(i>=0)RESTS[i]=normRest(d.restaurant);
-  if(window.JaikaLocations)window.JaikaLocations.sync()}}catch(e){}
+  const i=RESTS.findIndex(x=>x.id===id);if(i>=0)RESTS[i]=d.restaurant}}catch(e){}
  const r=RESTS.find(x=>x.id===id);if(!r)return;
  $('homeView').style.display='none';$('restView').style.display='block';
  $('rhead').style.background='linear-gradient(140deg,'+r.color+',#063d27)';
@@ -272,9 +269,9 @@ function renderTrack(o){const steps=['Order placed','Preparing in kitchen','Out 
   '<div class="thPills"><span class="thPill">'+(idx>=3?'Completed':eta+' mins • On time')+'</span>'+
   (idx<3?'<span class="thLive"><i></i>Live updates on</span>':'')+'</div>'+
   '<div class="segBar">'+steps.map((t,i)=>'<span class="'+(i<=idx?'on':'')+'"></span>').join('')+'</div></div>';
- const origin=((rt&&rt.from_area)?rt.from_area+', ':'')+'Morigaon, Assam';
- const destRaw=(rt&&rt.to)||o.addr||'Morigaon, Assam';
- const dest=/assam|morigaon|bhuragaon|jagiroad/i.test(destRaw)?destRaw:destRaw+', Morigaon, Assam';
+ const origin=((rt&&rt.from_area)?rt.from_area+', ':'')+'Guwahati, Assam';
+ const destRaw=(rt&&rt.to)||o.addr||'Guwahati, Assam';
+ const dest=/assam|guwahati/i.test(destRaw)?destRaw:destRaw+', Guwahati, Assam';
  const gmapEmbed='https://maps.google.com/maps?saddr='+encodeURIComponent(origin)+'&daddr='+encodeURIComponent(dest)+'&output=embed';
  const gmapOpen='https://www.google.com/maps/dir/?api=1&origin='+encodeURIComponent(origin)+'&destination='+encodeURIComponent(dest)+'&travelmode=driving';
  const mapHtml='<div class="mapCard"><div class="mapArea" aria-label="Google Map delivery route">'+
@@ -853,7 +850,88 @@ button.loc{display:flex;align-items:baseline;gap:6px;border-left:0;padding:2px 0
 .locItem.on .tick{display:block}.locItem.on b{color:var(--red)}
 .locMsg{color:#b3261e;font-size:.9rem;font-weight:650;min-height:1.2em}
 </style>
-<div class="locOverlay" id="locOverlay" role="dialog" aria-modal="true" aria-labelledby="locTitle"></div>
+<div class="locOverlay" id="locOverlay" role="dialog" aria-modal="true" aria-labelledby="locTitle">
+<div class="locSheet">
+<button class="locClose" id="locClose" type="button" aria-label="Close">✕</button>
+<h3 id="locTitle">Select delivery location</h3>
+<p>Choose your area in Guwahati. Restaurants stay visible, nearest first.</p>
+<input class="locSearch" id="locSearch" placeholder="Search area, e.g. Zoo Road" aria-label="Search area">
+<button class="locGPS" id="locGPS" type="button">◎ Use my current location</button>
+<p class="locMsg" id="locMsg"></p>
+<div id="locList"></div>
+</div></div>
+<script>
+(()=>{
+const LOCS=[
+{name:'All locations',sub:'Assam, India',area:null,lat:null,lng:null},
+{name:'Christian Basti',sub:'Guwahati, Assam',area:'Christian Basti',lat:26.163,lng:91.776},
+{name:'Ganeshguri',sub:'Guwahati, Assam',area:'Ganeshguri',lat:26.158,lng:91.786},
+{name:'Zoo Road',sub:'Guwahati, Assam',area:'Zoo Road',lat:26.164,lng:91.794},
+{name:'Paltan Bazaar',sub:'Guwahati, Assam',area:'Paltan Bazaar',lat:26.182,lng:91.750},
+{name:'Fancy Bazaar',sub:'Guwahati, Assam',area:'Fancy Bazaar',lat:26.186,lng:91.740},
+{name:'Ulubari',sub:'Guwahati, Assam',area:'Ulubari',lat:26.172,lng:91.756}
+];
+const AREA_COORD={};LOCS.forEach(l=>{if(l.area)AREA_COORD[l.area]=l});
+const $i=id=>document.getElementById(id);
+let loc=LOCS[0]; /* default: all stores, every visit */
+try{localStorage.removeItem('jaika_location')}catch(e){}
+function hav(a,b,c,d){const R=6371,t=x=>x*Math.PI/180;const h=Math.sin(t(c-a)/2)**2+Math.cos(t(a))*Math.cos(t(c))*Math.sin(t(d-b)/2)**2;return Math.max(.1,Math.round(2*R*Math.asin(Math.sqrt(h))*10)/10)}
+function applyDistances(){
+ if(loc.lat!=null){RESTS.forEach(r=>{const a=AREA_COORD[r.area];if(a)r.dist=hav(loc.lat,loc.lng,a.lat,a.lng)})}
+ else{RESTS.forEach(r=>{const f=FALLBACK.restaurants.find(x=>x.id===r.id);if(f)r.dist=f.dist})}
+}
+const origRenderRests=renderRests;
+renderRests=function(){
+ applyDistances();origRenderRests();
+ if(loc.area){
+  const grid=$i('rgrid');
+  [...grid.querySelectorAll('.rcard')].sort((a,b)=>{
+   const ra=RESTS.find(r=>r.id===a.dataset.rest),rb=RESTS.find(r=>r.id===b.dataset.rest);
+   return ((ra&&ra.dist)||99)-((rb&&rb.dist)||99)}).forEach(c=>{c.style.display='';grid.appendChild(c)});
+ }
+};
+let lastPrefill='';
+function applyLoc(next,prefill){
+ loc=next;
+ try{localStorage.setItem('jaika_location',JSON.stringify(loc))}catch(e){}
+ $i('locName').textContent=(loc.area?loc.name:'Assam, India')+' ▾';
+ $i('restHeading').textContent=loc.area?('Restaurants near '+loc.area):'Restaurants near you';
+ if(prefill&&loc.area){const addr=$i('caddr');const val=loc.area+', Guwahati, Assam';
+  if(!addr.value.trim()||addr.value===lastPrefill){addr.value=val;lastPrefill=val}}
+ renderLocList();renderRests();
+}
+function renderLocList(){
+ const q=($i('locSearch').value||'').trim().toLowerCase();
+ const rows=LOCS.filter(l=>!q||(l.name+' '+l.sub).toLowerCase().includes(q));
+ $i('locList').innerHTML=rows.length?rows.map(l=>{
+  const on=(l.area||null)===(loc.area||null);
+  return '<button type="button" class="locItem'+(on?' on':'')+'" data-loc="'+l.name+'"><span class="pin">📍</span><span><b>'+l.name+'</b><span>'+l.sub+'</span></span><span class="tick">✓</span></button>'}).join('')
+  :'<p style="color:var(--mut);padding:14px 0">No area found. Jaika currently delivers in these Guwahati areas.</p>';
+ $i('locList').querySelectorAll('[data-loc]').forEach(b=>b.onclick=()=>{
+  applyLoc(LOCS.find(l=>l.name===b.dataset.loc),true);closeLoc()});
+}
+function openLoc(){$i('locMsg').textContent='';$i('locSearch').value='';renderLocList();$i('locOverlay').classList.add('open');setTimeout(()=>$i('locSearch').focus(),50)}
+function closeLoc(){$i('locOverlay').classList.remove('open')}
+$i('locBtn').onclick=openLoc;
+$i('locClose').onclick=closeLoc;
+$i('locOverlay').addEventListener('click',e=>{if(e.target===$i('locOverlay'))closeLoc()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeLoc()});
+$i('locSearch').addEventListener('input',renderLocList);
+$i('locGPS').onclick=()=>{
+ const msg=$i('locMsg');
+ if(!navigator.geolocation){msg.textContent='Location is not available on this device. Choose your area below.';return}
+ msg.textContent='Finding your location…';msg.style.color='var(--mut)';
+ navigator.geolocation.getCurrentPosition(pos=>{
+  const {latitude:lat,longitude:lng}=pos.coords;
+  let best=null,bestD=1e9;
+  LOCS.forEach(l=>{if(!l.area)return;const d=hav(lat,lng,l.lat,l.lng);if(d<bestD){bestD=d;best=l}});
+  applyLoc({name:'Near '+best.area,sub:best.sub,area:best.area,lat,lng},true);closeLoc();
+ },()=>{msg.style.color='#b3261e';msg.textContent='Could not get your location. Allow location permission, or choose your area below.'},
+ {timeout:10000,maximumAge:60000});
+};
+applyLoc(loc,true);
+})();
+</script>
 <!-- Jaika animation layer v1 -->
 <style>
 html{scroll-behavior:smooth}
@@ -1025,6 +1103,15 @@ if(ok)new MutationObserver(()=>{
 .fbBtn:active{transform:scale(.98)}
 .fbBtn:disabled{opacity:.55;cursor:default}
 #gBtnWrap{display:flex;justify-content:center}
+.otpBtn{width:100%;display:flex;align-items:center;justify-content:center;gap:10px;background:#fff;color:var(--red);border:1.5px solid var(--red);font:inherit;font-weight:800;padding:12px;border-radius:12px;cursor:pointer;margin-top:10px}
+.otpBtn:active{transform:scale(.98)}.otpBtn:disabled{opacity:.55;cursor:default}
+.otpBox{margin-top:14px;background:#fff5f6;border:1px solid #f6d7da;border-radius:14px;padding:16px}
+.otpBox h4{margin:0 0 6px;font-size:1rem}.otpBox p{margin:0 0 12px;color:var(--mut);font-size:.9rem;line-height:1.55}
+.otpCode{width:100%;font:inherit;font-size:1.5rem;font-weight:800;letter-spacing:8px;text-align:center;padding:12px;border:1.5px solid var(--line);border-radius:12px;background:#fff}
+.otpCode:focus{outline:none;border-color:var(--red)}
+.otpRow{display:flex;gap:10px;margin-top:12px}.otpRow .authMain{flex:1}
+.otpResend{flex:1;background:#fff;color:var(--red);border:1.5px solid #f0c9c6;font:inherit;font-weight:800;padding:13px;border-radius:12px;cursor:pointer}
+.otpResend:disabled{opacity:.55;cursor:default}
 .authGuest{text-align:center;color:var(--mut);font-size:.88rem;margin-top:16px}
 .profHead{display:flex;align-items:center;gap:14px;margin-bottom:18px}
 .profAva{width:54px;height:54px;border-radius:50%;background:var(--red);color:#fff;display:grid;place-items:center;font-size:1.4rem;font-weight:800;flex:none}
@@ -1061,6 +1148,20 @@ if(ok)new MutationObserver(()=>{
 <p class="gNote" id="gNote"></p>
 <button type="button" class="xBtn" id="xBtn"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path fill="#fff" d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>Continue with X</button>
 <button type="button" class="ghBtn" id="ghBtn"><svg width="19" height="19" viewBox="0 0 24 24" aria-hidden="true"><path fill="#fff" d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12z"/></svg>Continue with GitHub</button>
+<button type="button" class="otpBtn" id="otpBtn">Sign in with email OTP</button>
+<div class="otpBox" id="otpBox" style="display:none">
+<h4>Email code sign-in</h4>
+<p id="otpHelp">Enter your email above, then tap Send code. We will email you a 6-digit code, valid for 5 minutes. No password needed.</p>
+<button type="button" class="authMain" id="otpSend">Send code</button>
+<div id="otpVerifyWrap" style="display:none;margin-top:14px">
+<label for="otpCode" style="display:block;font-weight:650;font-size:.9rem;margin-bottom:6px">6-digit code</label>
+<input class="otpCode" id="otpCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="------">
+<div class="otpRow">
+<button type="button" class="authMain" id="otpVerify">Verify &amp; sign in</button>
+<button type="button" class="otpResend" id="otpResend" disabled>Resend</button>
+</div>
+</div>
+</div>
 <button type="button" class="fbBtn" id="fbBtn" disabled><svg width="19" height="19" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#fff"/><path fill="#1877f2" d="M13.5 21v-7h2.4l.4-3h-2.8V9.1c0-.9.3-1.5 1.6-1.5h1.3V4.9c-.3 0-1.1-.1-2-.1-2 0-3.4 1.2-3.4 3.5V11H8.5v3H11v7h2.5Z"/></svg>Continue with Facebook</button>
 <p class="gNote" id="fbNote"></p>
 <p class="authGuest">You can also order as a guest, no account needed.</p>
@@ -1172,6 +1273,47 @@ $a('authForm').addEventListener('submit',async e=>{
  }catch(err){msg(err.message)}
  sub.disabled=false;
 });
+
+
+/* Email OTP sign-in */
+let otpTimer=null;
+function otpMsg(t,ok){msg(t,ok)}
+function otpCountdown(sec){
+ const btn=$a('otpResend');clearInterval(otpTimer);
+ let left=sec;btn.disabled=true;btn.textContent='Resend in '+left+'s';
+ otpTimer=setInterval(()=>{left--;if(left<=0){clearInterval(otpTimer);btn.disabled=false;btn.textContent='Resend code'}
+  else btn.textContent='Resend in '+left+'s'},1000);
+}
+async function otpRequest(){
+ const email=$a('aEmail').value.trim();
+ if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){otpMsg('Enter your email above first');$a('aEmail').focus();return}
+ const send=$a('otpSend');send.disabled=true;otpMsg('');
+ try{
+  await authCall('/auth/otp/request',{email,name:$a('aName')?$a('aName').value.trim():''});
+  $a('otpVerifyWrap').style.display='';
+  $a('otpHelp').textContent='Code sent to '+email+'. Enter it below within 5 minutes.';
+  otpMsg('Code sent. Check your email.',true);otpCountdown(60);
+  setTimeout(()=> $a('otpCode').focus(),50);
+ }catch(err){otpMsg(err.message)}
+ send.disabled=false;
+}
+$a('otpBtn').onclick=()=>{
+ const box=$a('otpBox');const open=box.style.display==='none';
+ box.style.display=open?'':'none';
+ if(open){$a('aEmail').focus();box.scrollIntoView({behavior:'smooth',block:'nearest'})}
+};
+$a('otpSend').onclick=otpRequest;
+$a('otpResend').onclick=otpRequest;
+$a('otpVerify').onclick=async()=>{
+ const email=$a('aEmail').value.trim(),code=$a('otpCode').value.trim();
+ if(!/^\d{6}$/.test(code)){otpMsg('Enter the 6-digit code from your email');return}
+ const btn=$a('otpVerify');btn.disabled=true;otpMsg('');
+ try{signedIn(await authCall('/auth/otp/verify',{email,code,name:$a('aName')?$a('aName').value.trim():''}))}
+ catch(err){otpMsg(err.message)}
+ btn.disabled=false;
+};
+$a('otpCode').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$a('otpVerify').click()}});
+$a('otpCode').addEventListener('input',e=>{e.target.value=e.target.value.replace(/\D/g,'').slice(0,6)});
 
 /* Google sign-in (placeholder until Client ID is set) */
 const G_LOGO='<svg width="19" height="19" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.1H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 8 3l5.7-5.7C34.3 6.1 29.3 4 24 4 13 4 4 13 4 24s9 20 20 20 20-9 20-20c0-1.3-.1-2.7-.4-3.9z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 8 3l5.7-5.7C34.3 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.1H42V20H24v8h11.3c-.8 2.3-2.3 4.3-4.1 5.6l6.2 5.2C36.9 39.2 44 34 44 24c0-1.3-.1-2.7-.4-3.9z"/></svg>';
@@ -1528,12 +1670,5 @@ body:has(#orderOk[style*="block"]) #checkoutAuth{display:none!important}
 .locItem .tick{width:24px;height:24px;border-radius:50%;background:var(--red);color:#fff!important;text-align:center;line-height:24px;font-size:.82rem}
 @media(prefers-reduced-motion:reduce){.okIcon{animation:none!important}}
 </style>
-<link rel="stylesheet" href="styles/app.css">
 <script src="fixes.js"></script>
-<script src="js/locations.js"></script>
-<script src="js/wallet.js"></script>
-<script src="js/payment.js"></script>
-<script src="js/orders.js"></script>
-<script src="js/settings.js"></script>
-<script src="js/app.js"></script>
 </body></html>

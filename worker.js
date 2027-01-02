@@ -88,7 +88,8 @@ async function init(env){
   env.DB.prepare(`CREATE TABLE IF NOT EXISTS sessions(token_hash TEXT PRIMARY KEY,customer_id TEXT,expires_at INTEGER)`),
   env.DB.prepare(`CREATE TABLE IF NOT EXISTS oauth_states(state_hash TEXT PRIMARY KEY,verifier TEXT,return_url TEXT,expires_at INTEGER)`),
   env.DB.prepare(`CREATE TABLE IF NOT EXISTS x_login_codes(code_hash TEXT PRIMARY KEY,customer_id TEXT,expires_at INTEGER)`),
-  env.DB.prepare(`CREATE TABLE IF NOT EXISTS oauth_login_codes(code_hash TEXT PRIMARY KEY,customer_id TEXT,expires_at INTEGER)`)]);
+  env.DB.prepare(`CREATE TABLE IF NOT EXISTS oauth_login_codes(code_hash TEXT PRIMARY KEY,customer_id TEXT,expires_at INTEGER)`),
+  env.DB.prepare(`CREATE TABLE IF NOT EXISTS email_otps(email TEXT PRIMARY KEY,code_hash TEXT,expires_at INTEGER,attempts INTEGER DEFAULT 0,created_at INTEGER)`)]);
  for(const c of ['restaurant_id TEXT','status INTEGER','promo TEXT','discount INTEGER DEFAULT 0','delivery INTEGER DEFAULT 0','subtotal INTEGER DEFAULT 0','stars INTEGER','review TEXT','delivery_guy_id TEXT','delivery_guy_name TEXT','delivery_guy_vehicle TEXT','delivery_guy_rating REAL','customer_id TEXT'])
   try{await env.DB.prepare(`ALTER TABLE orders ADD COLUMN ${c}`).run()}catch(e){}
  for(const c of ['x_id TEXT','x_username TEXT','fb_id TEXT','github_id TEXT','github_username TEXT'])
@@ -205,6 +206,30 @@ async function authUser(req,env){
  const row=await env.DB.prepare('SELECT c.* FROM sessions s JOIN customers c ON c.id=s.customer_id WHERE s.token_hash=? AND s.expires_at>?')
   .bind(await sha256hex(h.slice(7)),Date.now()).first();
  return row||null}
+
+async function sendOtpEmail(env,email,code){
+ if(!env.RESEND_API_KEY)return false;
+ const html=`<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>
+<body style="margin:0;padding:0;background:#f4f4f8;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f4f4f8;padding:24px 12px"><tr><td align="center">
+<table role="presentation" width="520" cellpadding="0" cellspacing="0" style="max-width:520px;width:100%;background:#ffffff;border-radius:16px;overflow:hidden;box-shadow:0 4px 24px rgba(28,28,40,.08)">
+<tr><td style="background:#e23744;padding:26px 32px"><div style="font-size:30px;font-weight:800;color:#ffffff">Jaika</div><div style="font-size:15px;color:#ffd9dc;margin-top:4px">Sign-in code</div></td></tr>
+<tr><td style="padding:30px 32px 10px;text-align:center">
+<p style="margin:0 0 18px;font-size:15px;line-height:1.6;color:#69697a">Use this code to sign in to Jaika.</p>
+<div style="display:inline-block;background:#fff5f6;border:1.5px dashed #e23744;border-radius:14px;padding:16px 34px;font-size:38px;font-weight:800;letter-spacing:10px;color:#1c1c28">${code}</div>
+<p style="margin:20px 0 0;font-size:14px;line-height:1.65;color:#69697a">This code expires in <strong style="color:#1c1c28">5 minutes</strong>.<br>Do not share it with anyone.</p>
+<p style="margin:16px 0 0;font-size:13px;line-height:1.6;color:#9c9cae">If you did not ask for this code, ignore this email. Your account stays safe.</p>
+</td></tr>
+<tr><td style="padding:20px 32px 28px"><a href="https://jaikafood.vercel.app/" style="display:block;text-align:center;background:#e23744;color:#ffffff;font-size:16px;font-weight:700;text-decoration:none;padding:15px 24px;border-radius:12px">Open Jaika</a></td></tr>
+<tr><td style="background:#1c1c28;padding:20px 32px;text-align:center"><div style="font-size:12px;line-height:1.7;color:#9c9cae">Jaika &middot; Order food online in Assam<br><a href="https://jaikafood.vercel.app/" style="color:#ffffff;text-decoration:none">jaikafood.vercel.app</a> &middot; by ANEK</div></td></tr>
+</table></td></tr></table></body></html>`;
+ const text=`Your Jaika sign-in code is ${code}\n\nThis code expires in 5 minutes. Do not share it with anyone.\n\nIf you did not ask for this code, ignore this email.\n\nJaika - https://jaikafood.vercel.app/`;
+ try{const r=await fetch('https://api.resend.com/emails',{method:'POST',
+  headers:{'Authorization':'Bearer '+env.RESEND_API_KEY,'Content-Type':'application/json'},
+  body:JSON.stringify({from:env.EMAIL_FROM||'Jaika <jaika@sauravhhh.com>',to:[email],
+   subject:'Your Jaika sign-in code',html,text})});
+  return r.ok}catch(e){return false}
+}
 // X OAuth 2.0 authorization code + PKCE. Public client (Native/Single-page app type)
 // needs no secret: client_id goes in the token request body. If the X app is a
 // confidential Web App, set X_CLIENT_SECRET on the Worker and Basic auth is used.
@@ -232,7 +257,7 @@ export default{async fetch(req,env){
   await init(env);
   if(p==='/health'){let xType='unknown';try{xType=atob((env.X_CLIENT_ID||X_CLIENT_ID_DEFAULT).replace(/-/g,'+').replace(/_/g,'/')).split(':').pop()}catch(e){}
    const supabase=await sbStatus(env);
-   return json(req,{ok:true,service:'jaika-api',email:env.RESEND_API_KEY?'configured':'no-key',version:11,admin:true,auth:true,google:!!env.GOOGLE_CLIENT_ID,x:true,xPublic:!env.X_CLIENT_SECRET,xClientType:xType,facebook:!!(env.FB_APP_ID&&env.FB_APP_SECRET),github:!!env.GITHUB_CLIENT_SECRET,riders:RIDERS.length,supabase:supabase.linked,supabaseTables:supabase.tables,database:supabase.database})}
+   return json(req,{ok:true,service:'jaika-api',email:env.RESEND_API_KEY?'configured':'no-key',version:11,admin:true,auth:true,otp:!!env.RESEND_API_KEY,google:!!env.GOOGLE_CLIENT_ID,x:true,xPublic:!env.X_CLIENT_SECRET,xClientType:xType,facebook:!!(env.FB_APP_ID&&env.FB_APP_SECRET),github:!!env.GITHUB_CLIENT_SECRET,riders:RIDERS.length,supabase:supabase.linked,supabaseTables:supabase.tables,database:supabase.database})}
   if(p==='/offers')return json(req,{offers:OFFERS});
   if(p==='/restaurants'&&req.method==='GET'){
    const q=(u.searchParams.get('q')||'').toLowerCase(),veg=u.searchParams.get('veg')==='1',
@@ -293,7 +318,57 @@ export default{async fetch(req,env){
    const email=String(b.email||'').trim().toLowerCase(),pass=String(b.password||'');
    const c=await env.DB.prepare('SELECT * FROM customers WHERE email=?').bind(email).first();
    if(!c||!c.pass_hash||await hashPass(pass,c.salt)!==c.pass_hash)
-    return json(req,{error:c&&!c.pass_hash&&c.google_sub?'This account uses Google sign-in':c&&!c.pass_hash&&c.fb_id?'This account uses Facebook sign-in':c&&!c.pass_hash&&c.github_id?'This account uses GitHub sign-in':'Wrong email or password'},401);
+    return json(req,{error:c&&!c.pass_hash&&c.google_sub?'This account uses Google sign-in':c&&!c.pass_hash&&c.fb_id?'This account uses Facebook sign-in':c&&!c.pass_hash&&c.github_id?'This account uses GitHub sign-in':c&&!c.pass_hash?'This account uses email code sign-in':'Wrong email or password'},401);
+   const token=await makeSession(env,c.id);
+   return json(req,{token,user:pubUser(c)});
+  }
+
+  if(p==='/auth/otp/request'&&req.method==='POST'){
+   const b=await req.json().catch(()=>null);if(!b)return json(req,{error:'bad json'},400);
+   const email=String(b.email||'').trim().toLowerCase();
+   if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))return json(req,{error:'Enter a valid email address'},400);
+   if(!env.RESEND_API_KEY)return json(req,{error:'Email sign-in is not set up yet'},501);
+   const now=Date.now();
+   const prev=await env.DB.prepare('SELECT created_at FROM email_otps WHERE email=?').bind(email).first();
+   if(prev&&now-prev.created_at<60000){
+    const wait=Math.ceil((60000-(now-prev.created_at))/1000);
+    return json(req,{error:`Please wait ${wait} seconds before asking for a new code`,retryAfter:wait},429);
+   }
+   const code=String(crypto.getRandomValues(new Uint32Array(1))[0]%1000000).padStart(6,'0');
+   await env.DB.prepare('INSERT INTO email_otps(email,code_hash,expires_at,attempts,created_at) VALUES(?,?,?,0,?) ON CONFLICT(email) DO UPDATE SET code_hash=excluded.code_hash,expires_at=excluded.expires_at,attempts=0,created_at=excluded.created_at')
+    .bind(email,await sha256hex(email+':'+code),now+5*60000,now).run();
+   const sent=await sendOtpEmail(env,email,code);
+   if(!sent){await env.DB.prepare('DELETE FROM email_otps WHERE email=?').bind(email).run();
+    return json(req,{error:'Could not send the code. Try again.'},502)}
+   return json(req,{ok:true,email,expiresIn:300});
+  }
+  if(p==='/auth/otp/verify'&&req.method==='POST'){
+   const b=await req.json().catch(()=>null);if(!b)return json(req,{error:'bad json'},400);
+   const email=String(b.email||'').trim().toLowerCase(),code=String(b.code||'').trim();
+   if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))return json(req,{error:'Enter a valid email address'},400);
+   if(!/^\d{6}$/.test(code))return json(req,{error:'Enter the 6-digit code from your email'},400);
+   const row=await env.DB.prepare('SELECT * FROM email_otps WHERE email=?').bind(email).first();
+   if(!row)return json(req,{error:'No code found. Ask for a new code.'},400);
+   if(Date.now()>row.expires_at){
+    await env.DB.prepare('DELETE FROM email_otps WHERE email=?').bind(email).run();
+    return json(req,{error:'Code expired. Ask for a new code.'},400);
+   }
+   if(await sha256hex(email+':'+code)!==row.code_hash){
+    const attempts=(row.attempts||0)+1;
+    if(attempts>=5){await env.DB.prepare('DELETE FROM email_otps WHERE email=?').bind(email).run();
+     return json(req,{error:'Too many wrong tries. Ask for a new code.'},429)}
+    await env.DB.prepare('UPDATE email_otps SET attempts=? WHERE email=?').bind(attempts,email).run();
+    return json(req,{error:'Wrong code. Check your email and try again.'},401);
+   }
+   await env.DB.prepare('DELETE FROM email_otps WHERE email=?').bind(email).run();
+   let c=await env.DB.prepare('SELECT * FROM customers WHERE email=?').bind(email).first();
+   if(!c){
+    const name=String(b.name||'').trim().slice(0,80)||email.split('@')[0];
+    const id='cu'+Date.now().toString(36)+toHex(crypto.getRandomValues(new Uint8Array(4)));
+    await env.DB.prepare('INSERT INTO customers(id,name,email,phone,pass_hash,salt,address,created_at) VALUES(?,?,?,NULL,NULL,NULL,?,?)')
+     .bind(id,name,email,'',Date.now()).run();
+    c=await env.DB.prepare('SELECT * FROM customers WHERE id=?').bind(id).first();
+   }
    const token=await makeSession(env,c.id);
    return json(req,{token,user:pubUser(c)});
   }
