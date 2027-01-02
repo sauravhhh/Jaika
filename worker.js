@@ -148,7 +148,7 @@ async function notifyEmail(env,o,rest,lines){
 <tr><td style="padding:20px 32px 4px">
  <div style="font-size:12px;font-weight:800;letter-spacing:1.2px;color:#9c9cae;margin-bottom:10px">DELIVER TO</div>
  <div style="font-size:16px;font-weight:700;color:#1c1c28">${esc(o.name)}</div>
- <div style="font-size:14px;line-height:1.65;color:#69697a;margin-top:4px">${esc(o.addr)}<br><a href="tel:+91${esc(o.phone)}" style="color:#e23744;text-decoration:none;font-weight:700">&#128222; +91 ${esc(o.phone)}</a></div>
+ <div style="font-size:14px;line-height:1.65;color:#69697a;margin-top:4px">${esc(o.addr)}</div>
 </td></tr>
 <tr><td style="padding:24px 32px 30px">
  <a href="https://jaikafood.vercel.app/admin/" style="display:block;text-align:center;background:#e23744;color:#ffffff;font-size:16px;font-weight:700;text-decoration:none;padding:15px 24px;border-radius:12px">Open Jaika Admin</a>
@@ -161,7 +161,7 @@ async function notifyEmail(env,o,rest,lines){
 </table>
 <div style="font-size:11px;color:#9c9cae;padding:16px 8px 0">This is an automatic order notification from Jaika.</div>
 </td></tr></table></body></html>`;
- const text=`New Jaika order ${o.id} from ${rest?rest.name:''}\n\n${lines}\n\nSubtotal: Rs.${o.subtotal}\nDiscount: -Rs.${o.discount}${o.promo?' ('+o.promo+')':''}\nDelivery: Rs.${o.delivery}\nTotal: Rs.${o.total}\nPayment: ${o.pay}\n\nName: ${o.name}\nMobile: ${o.phone}\nAddress: ${o.addr}\nTime: ${when} IST\nAdmin: https://jaikafood.vercel.app/admin/`;
+ const text=`New Jaika order ${o.id} from ${rest?rest.name:''}\n\n${lines}\n\nSubtotal: Rs.${o.subtotal}\nDiscount: -Rs.${o.discount}${o.promo?' ('+o.promo+')':''}\nDelivery: Rs.${o.delivery}\nTotal: Rs.${o.total}\nPayment: ${o.pay}\n\nName: ${o.name}\nAddress: ${o.addr}\nTime: ${when} IST\nAdmin: https://jaikafood.vercel.app/admin/`;
  try{const r=await fetch('https://api.resend.com/emails',{method:'POST',
   headers:{'Authorization':'Bearer '+env.RESEND_API_KEY,'Content-Type':'application/json'},
   body:JSON.stringify({from:env.EMAIL_FROM||'Jaika <jaika@sauravhhh.com>',to:[env.EMAIL_TO||'thesaurabhsaha@gmail.com'],
