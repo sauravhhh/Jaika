@@ -333,6 +333,8 @@ export default{async fetch(req,env){
    const email=String(b.email||'').trim().toLowerCase();
    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))return json(req,{error:'Enter a valid email address'},400);
    if(!env.RESEND_API_KEY)return json(req,{error:'Email sign-in is not set up yet'},501);
+   const acct=await env.DB.prepare('SELECT id FROM customers WHERE email=?').bind(email).first();
+   if(!acct)return json(req,{error:'Create account first',code:'create_account_first'},404);
    const now=Date.now();
    const prev=await env.DB.prepare('SELECT created_at FROM email_otps WHERE email=?').bind(email).first();
    if(prev&&now-prev.created_at<60000){
@@ -369,14 +371,8 @@ export default{async fetch(req,env){
     return json(req,{error:'Wrong code. Check your email and try again.'},401);
    }
    await env.DB.prepare('DELETE FROM email_otps WHERE email=?').bind(email).run();
-   let c=await env.DB.prepare('SELECT * FROM customers WHERE email=?').bind(email).first();
-   if(!c){
-    const name=String(b.name||'').trim().slice(0,80)||email.split('@')[0];
-    const id='cu'+Date.now().toString(36)+toHex(crypto.getRandomValues(new Uint8Array(4)));
-    await env.DB.prepare('INSERT INTO customers(id,name,email,phone,pass_hash,salt,address,created_at) VALUES(?,?,?,NULL,NULL,NULL,?,?)')
-     .bind(id,name,email,'',Date.now()).run();
-    c=await env.DB.prepare('SELECT * FROM customers WHERE id=?').bind(id).first();
-   }
+   const c=await env.DB.prepare('SELECT * FROM customers WHERE email=?').bind(email).first();
+   if(!c)return json(req,{error:'Create account first',code:'create_account_first'},404);
    const token=await makeSession(env,c.id);
    return json(req,{token,user:pubUser(c)});
   }
@@ -392,14 +388,8 @@ export default{async fetch(req,env){
     return json(req,{error:'Sign-in link expired. Ask for a new code.'},400);
    }
    await env.DB.prepare('DELETE FROM email_otps WHERE email=?').bind(row.email).run();
-   let c=await env.DB.prepare('SELECT * FROM customers WHERE email=?').bind(row.email).first();
-   if(!c){
-    const name=(row.name||'').trim().slice(0,80)||row.email.split('@')[0];
-    const id='cu'+Date.now().toString(36)+toHex(crypto.getRandomValues(new Uint8Array(4)));
-    await env.DB.prepare('INSERT INTO customers(id,name,email,phone,pass_hash,salt,address,created_at) VALUES(?,?,?,NULL,NULL,NULL,?,?)')
-     .bind(id,name,row.email,'',Date.now()).run();
-    c=await env.DB.prepare('SELECT * FROM customers WHERE id=?').bind(id).first();
-   }
+   const c=await env.DB.prepare('SELECT * FROM customers WHERE email=?').bind(row.email).first();
+   if(!c)return json(req,{error:'Create account first',code:'create_account_first'},404);
    const session=await makeSession(env,c.id);
    return json(req,{token:session,user:pubUser(c)});
   }
